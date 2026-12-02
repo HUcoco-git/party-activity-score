@@ -149,11 +149,11 @@ td.total-cell { font-weight:700; color:#c1272d; }
     </div>
     <div id="visitorFields" style="display:none;">
       <div style="margin-bottom:16px;">
-        <label style="font-size:13px;color:#555;display:block;margin-bottom:6px;">访问方名称（用于水印）</label>
-        <input type="text" id="visitorName" placeholder="请输入您的名称" style="width:100%;padding:8px 12px;border:1px solid #d9d9d9;border-radius:6px;font-size:13px;">
+        <label style="font-size:13px;color:#555;display:block;margin-bottom:6px;">访问方账号（姓名）</label>
+        <input type="text" id="visitorName" placeholder="请输入您的姓名" style="width:100%;padding:8px 12px;border:1px solid #d9d9d9;border-radius:6px;font-size:13px;">
       </div>
       <div style="margin-bottom:16px;">
-        <label style="font-size:13px;color:#555;display:block;margin-bottom:6px;">访问方密码</label>
+        <label style="font-size:13px;color:#555;display:block;margin-bottom:6px;">访问方密码（初始密码123456，可自行修改）</label>
         <input type="password" id="visitorPwd" placeholder="请输入访问方密码" style="width:100%;padding:8px 12px;border:1px solid #d9d9d9;border-radius:6px;font-size:13px;">
       </div>
     </div>
@@ -457,7 +457,25 @@ async function supabasePush(table, data) {
 // ===== 登录与权限系统 =====
 let currentUser = null; // {role, name}
 const ADMIN_PASSWORD = 'admin123';
-const VISITOR_PASSWORD = 'visitor123';
+const INITIAL_VISITOR_PWD = '123456';
+
+// 访问方密码存储（name -> password），初始为123456
+let visitorPasswords = {};
+function loadVisitorPasswords() {
+  try {
+    const raw = localStorage.getItem('visitorPasswords');
+    if (raw) {
+      visitorPasswords = JSON.parse(raw);
+      return;
+    }
+  } catch(e) {}
+  // 初始化：所有成员的初始密码为123456
+  MEMBERS.forEach(m => { visitorPasswords[m.name] = INITIAL_VISITOR_PWD; });
+  saveVisitorPasswords();
+}
+function saveVisitorPasswords() {
+  localStorage.setItem('visitorPasswords', JSON.stringify(visitorPasswords));
+}
 
 function selectRole(role) {
   document.querySelectorAll('.role-btn').forEach(b => b.classList.remove('active'));
@@ -477,13 +495,61 @@ function doLogin() {
   } else {
     const name = document.getElementById('visitorName').value.trim();
     const pwd = document.getElementById('visitorPwd').value;
-    if (!name) { alert('请输入访问方名称'); return; }
-    if (pwd !== VISITOR_PASSWORD) { alert('访问方密码错误'); return; }
+    if (!name) { alert('请输入访问方姓名'); return; }
+    // 检查姓名是否在成员名单中
+    if (!MEMBERS.some(m => m.name === name)) { alert('该姓名不在支部成员名单中，无法登录'); return; }
+    // 检查密码
+    const storedPwd = visitorPasswords[name] || INITIAL_VISITOR_PWD;
+    if (pwd !== storedPwd) { alert('访问方密码错误'); return; }
     currentUser = { role:'visitor', name:name };
   }
   localStorage.setItem('partyUser', JSON.stringify(currentUser));
   document.getElementById('loginScreen').style.display = 'none';
   if (currentUser.role === 'visitor') applyWatermark(currentUser.name);
+  initSystem();
+}
+
+// ===== 修改访问方密码 =====
+function changeVisitorPassword() {
+  if (!currentUser || currentUser.role !== 'visitor') { alert('仅访问方可修改密码'); return; }
+  const oldPwd = prompt('请输入当前密码：');
+  if (!oldPwd) return;
+  if (oldPwd !== (visitorPasswords[currentUser.name] || INITIAL_VISITOR_PWD)) {
+    alert('当前密码错误'); return;
+  }
+  const newPwd = prompt('请输入新密码：');
+  if (!newPwd || newPwd.length < 4) { alert('新密码至少4位'); return; }
+  visitorPasswords[currentUser.name] = newPwd;
+  saveVisitorPasswords();
+  alert('密码修改成功！');
+}
+
+// ===== 切换登录身份 =====
+function switchRole() {
+  if (!currentUser) return;
+  // 弹出切换选项
+  const choice = confirm('当前身份：' + (isAdmin() ? '管理方' : '访问方 - ' + currentUser.name) + '\n\n点击"确定"切换为' + (isAdmin() ? '访问方' : '管理方') + '\n点击"取消"保持当前身份');
+  if (!choice) return;
+  if (isAdmin()) {
+    // 管理方 -> 访问方，需要输入访问方姓名和密码
+    const name = prompt('请输入您的姓名（支部成员）：');
+    if (!name) return;
+    if (!MEMBERS.some(m => m.name === name)) { alert('该姓名不在支部成员名单中'); return; }
+    const pwd = prompt('请输入您的访问方密码：');
+    if (!pwd) return;
+    const storedPwd = visitorPasswords[name] || INITIAL_VISITOR_PWD;
+    if (pwd !== storedPwd) { alert('密码错误'); return; }
+    currentUser = { role:'visitor', name:name };
+    localStorage.setItem('partyUser', JSON.stringify(currentUser));
+    applyWatermark(currentUser.name);
+  } else {
+    // 访问方 -> 管理方，需要输入管理方密码
+    const pwd = prompt('请输入管理方密码：');
+    if (pwd !== ADMIN_PASSWORD) { alert('管理方密码错误'); return; }
+    currentUser = { role:'admin', name:'管理员' };
+    localStorage.setItem('partyUser', JSON.stringify(currentUser));
+    removeWatermark();
+  }
   initSystem();
 }
 
@@ -504,6 +570,10 @@ function applyWatermark(name) {
     s.style.top = (Math.random()*100) + '%';
     wm.appendChild(s);
   }
+}
+function removeWatermark() {
+  const wm = document.getElementById('watermark');
+  if (wm) wm.remove();
 }
 
 // ===== 访问方反馈功能 =====
@@ -1744,14 +1814,20 @@ if (window.__ANONYMOUS__) {
   loadFromStorage();
   loadMemberStages();
 }
+// 初始化访问方密码（所有成员初始密码123456）
+loadVisitorPasswords();
 
 // ===== 系统初始化（登录后调用）=====
 async function initSystem() {
   // 从Supabase同步数据（实现全员共享）
   await supabaseSync();
-  // 显示用户标识
+  // 显示用户标识和操作按钮
   const badge = document.getElementById('userBadge');
-  if (badge) badge.textContent = isAdmin() ? '当前身份：管理方' : '当前身份：访问方 - ' + currentUser.name;
+  if (badge) {
+    badge.innerHTML = (isAdmin() ? '当前身份：管理方' : '当前身份：访问方 - ' + currentUser.name) +
+      ' <button class="btn-blue" style="padding:2px 8px;font-size:11px;margin-left:8px;" onclick="switchRole()">切换身份</button>' +
+      (currentUser.role === 'visitor' ? ' <button class="btn-green" style="padding:2px 8px;font-size:11px;margin-left:4px;" onclick="changeVisitorPassword()">修改密码</button>' : '');
+  }
   // 访问方：显示反馈提交区，隐藏管理操作
   if (!isAdmin()) {
     const fbSubmit = document.getElementById('feedbackSubmit');
