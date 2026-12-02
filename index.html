@@ -1,0 +1,1820 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>党建活动分统计系统</title>
+<!-- 解析库：Excel / Word / PDF -->
+<script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mammoth@1.6.0/mammoth.browser.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family:"Microsoft YaHei",sans-serif; background:#f0f2f5; color:#333; font-size:14px;
+  background-image:url('xun_bg.png'); background-repeat:no-repeat; background-position:center center; background-size:cover; background-attachment:fixed; }
+/* 内容区域用半透明白底覆盖，让校训在间隙中隐约可见，不遮挡操作和数据 */
+.container { background:rgba(248,249,251,0.72); }
+.header { background:linear-gradient(135deg,#c1272d,#a01818); color:#fff; padding:18px 28px; box-shadow:0 2px 8px rgba(0,0,0,.15); }
+.header-inner { display:flex; align-items:center; gap:18px; }
+.header-logo { width:56px; height:56px; border-radius:50%; background:#fff; display:flex; align-items:center; justify-content:center; flex-shrink:0; box-shadow:0 2px 6px rgba(0,0,0,.2); }
+.header-logo-text { font-size:15px; font-weight:700; color:#c1272d; line-height:1.2; text-align:center; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+.header-logo-text .logo-line { display:block; }
+.header-logo-sub { font-size:7px; color:#1890ff; letter-spacing:.5px; }
+.header-info h1 { font-size:22px; font-weight:600; }
+.header-info .branch-name { font-size:14px; opacity:.9; margin-top:3px; font-weight:500; }
+.header-info .sub { font-size:12px; opacity:.7; margin-top:2px; }
+.header-logos { display:flex; align-items:center; gap:14px; flex-shrink:0; margin-left:auto; }
+.header-logo-item { display:flex; align-items:center; gap:6px; cursor:default; }
+.header-logo-item img { max-height:44px; max-width:auto; display:block; }
+.header-logo-item .logo-label { font-size:11px; opacity:.8; white-space:nowrap; }
+.header-logos-divider { width:1px; height:36px; background:rgba(255,255,255,.3); }
+.header .sub { font-size:13px; opacity:.85; margin-top:4px; }
+.toolbar { display:flex; align-items:center; gap:12px; padding:12px 28px; background:#fff; border-bottom:1px solid #e8e8e8; flex-wrap:wrap; }
+.toolbar .group { display:flex; align-items:center; gap:6px; }
+.toolbar label { font-weight:600; color:#555; }
+select, input[type="text"] { padding:5px 10px; border:1px solid #d9d9d9; border-radius:4px; font-size:13px; }
+button { padding:6px 14px; border:none; border-radius:4px; cursor:pointer; font-size:13px; transition:opacity .2s; }
+button:hover { opacity:.85; }
+.btn-primary { background:#c1272d; color:#fff; }
+.btn-blue { background:#1890ff; color:#fff; }
+.btn-green { background:#52c41a; color:#fff; }
+.btn-upload { background:#722ed1; color:#fff; padding:5px 12px; font-size:12px; }
+.btn-sm { background:#e6f4ff; color:#1890ff; border:1px solid #91d5ff; padding:2px 8px; font-size:12px; }
+.btn-danger { background:#fff2f0; color:#ff4d4f; border:1px solid #ffccc7; padding:2px 8px; font-size:12px; }
+.stats-bar { display:flex; gap:20px; padding:10px 28px; background:#fff; border-bottom:1px solid #e8e8e8; flex-wrap:wrap; }
+.stat-item { display:flex; align-items:center; gap:6px; }
+.stat-item .num { font-size:20px; font-weight:700; }
+.stat-党员 .num { color:#c1272d; }
+.stat-发展对象 .num { color:#fa8c16; }
+.stat-入党积极分子 .num { color:#1890ff; }
+.stage-btn { padding:6px 16px; border:1px solid #d9d9d9; background:#fff; border-radius:20px; cursor:pointer; font-size:13px; }
+.stage-btn.active { background:#c1272d; color:#fff; border-color:#c1272d; }
+.mode-toggle { display:inline-flex; border:1px solid #d9d9d9; border-radius:4px; overflow:hidden; }
+.mode-toggle button { background:#fff; border:none; padding:6px 12px; font-size:13px; cursor:pointer; }
+.mode-toggle button.active { background:#c1272d; color:#fff; }
+.container { padding:16px 28px; }
+.card { background:#fff; border-radius:8px; box-shadow:0 1px 4px rgba(0,0,0,.06); margin-bottom:16px; }
+.card-title { padding:12px 16px; border-bottom:1px solid #f0f0f0; font-weight:600; font-size:15px; display:flex; align-items:center; justify-content:space-between; }
+.card-body { padding:16px; }
+.activity-list { display:flex; flex-wrap:wrap; gap:10px; margin-top:12px; }
+.activity-item { display:inline-flex; align-items:center; gap:6px; padding:5px 10px; border:1px solid #d9d9d9; border-radius:20px; font-size:13px; background:#fafafa; }
+.activity-item .type { font-size:11px; padding:1px 6px; border-radius:8px; }
+.type-important { background:#fff2f0; color:#ff4d4f; border:1px solid #ffccc7; }
+.type-normal { background:#f6ffed; color:#52c41a; border:1px solid #b7eb8f; }
+.activity-item input[type="checkbox"] { cursor:pointer; width:15px; height:15px; accent-color:#c1272d; }
+.activity-item.checked { background:#fff7e6; border-color:#ffd591; }
+.act-date { font-size:11px; color:#888; padding:1px 5px; background:#f5f5f5; border-radius:3px; margin-left:2px; }
+.act-multiplier { font-size:11px; color:#888; display:inline-flex; align-items:center; gap:2px; margin-left:4px; }
+.btn-blue { background:#1890ff; color:#fff; border:none; border-radius:4px; cursor:pointer; }
+.btn-blue:hover { background:#40a9ff; }
+.btn-clear { background:#f5f5f5; color:#555; border:1px solid #d9d9d9; border-radius:4px; cursor:pointer; }
+.btn-clear:hover { background:#e8e8e8; }
+.batch-upload-box { border:1px dashed #91d5ff; border-radius:6px; padding:14px; margin-top:16px; background:#fafcff; }
+.batch-upload-box h4 { font-size:13px; margin-bottom:10px; display:flex; align-items:center; gap:6px; }
+.batch-upload-row { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.btn-batch { background:#ff4d4f; color:#fff; padding:4px 12px; font-size:12px; }
+.btn-batch-clear { background:#fa8c16; color:#fff; padding:4px 12px; font-size:12px; }
+.batch-bar { display:flex; align-items:center; gap:10px; }
+.batch-info { font-size:12px; color:#888; }
+.stage-select-cell select { padding:3px 6px; border:1px solid #d9d9d9; border-radius:4px; font-size:12px; cursor:pointer; }
+.stage-select-cell select.stage-党员 { color:#c1272d; font-weight:600; }
+.stage-select-cell select.stage-发展对象 { color:#fa8c16; font-weight:600; }
+.stage-select-cell select.stage-入党积极分子 { color:#1890ff; font-weight:600; }
+.sync-result { margin-top:8px; font-size:12px; }
+.add-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+.add-box { border:1px dashed #d9d9d9; border-radius:6px; padding:14px; }
+.add-box h4 { font-size:13px; margin-bottom:8px; display:flex; align-items:center; gap:6px; }
+.badge { font-size:11px; padding:1px 6px; border-radius:8px; }
+.badge-important { background:#fff2f0; color:#ff4d4f; }
+.badge-normal { background:#f6ffed; color:#52c41a; }
+.add-box .row { display:flex; gap:8px; margin-bottom:10px; }
+.add-box input { flex:1; }
+.upload-row { display:flex; align-items:center; gap:8px; border:1px dashed #d9d9d9; border-radius:4px; padding:8px 10px; background:#fafafa; }
+.upload-row input[type="file"] { font-size:12px; flex:1; }
+.legend { display:flex; gap:16px; font-size:12px; color:#888; }
+.legend span { display:inline-flex; align-items:center; gap:4px; }
+.legend i { width:10px; height:10px; border-radius:2px; display:inline-block; }
+.upload-hint { font-size:12px; color:#999; line-height:1.7; background:#f9f9f9; padding:10px 12px; border-radius:4px; margin-top:10px; }
+.upload-hint code { background:#f0f0f0; padding:1px 5px; border-radius:3px; font-size:12px; }
+.role-btn.active { background:#c1272d; color:#fff; border-color:#c1272d; }
+.role-btn { transition:all .2s; }
+.role-btn:hover { border-color:#c1272d; }
+#watermark { position:fixed; inset:0; pointer-events:none; z-index:9998; overflow:hidden; }
+#watermark span { position:absolute; color:rgba(193,39,45,0.08); font-size:28px; font-weight:700; white-space:nowrap; transform:rotate(-30deg); }
+.feedback-box { border:1px solid #e8e8e8; border-radius:8px; margin-bottom:16px; }
+.feedback-box .card-title { border-bottom:1px solid #f0f0f0; }
+.feedback-item { padding:8px 12px; border-bottom:1px solid #f5f5f5; font-size:13px; }
+.feedback-item:last-child { border-bottom:none; }
+.feedback-item .fb-name { font-weight:600; color:#1890ff; }
+.feedback-item .fb-time { color:#999; font-size:12px; }
+.visitor-readonly { opacity:.5; pointer-events:none; }
+.table-wrap { overflow:auto; max-height:620px; border:1px solid #e8e8e8; border-radius:4px; }
+table { border-collapse:collapse; width:100%; font-size:13px; }
+thead th { position:sticky; top:0; background:#fafafa; border-bottom:2px solid #e8e8e8; padding:8px 10px; text-align:center; white-space:nowrap; z-index:2; }
+tbody td { border-bottom:1px solid #f0f0f0; padding:6px 10px; text-align:center; white-space:nowrap; }
+tbody tr:hover { background:#fffbe6; }
+td.cell-input { width:42px; }
+td.cell-input input { width:36px; text-align:center; padding:3px; border:1px solid transparent; border-radius:3px; }
+td.cell-input input:focus { border-color:#c1272d; outline:none; }
+td.name-cell { font-weight:600; text-align:left; }
+td.stage-党员 { color:#c1272d; font-weight:600; }
+td.stage-发展对象 { color:#fa8c16; font-weight:600; }
+td.stage-入党积极分子 { color:#1890ff; font-weight:600; }
+td.total-cell { font-weight:700; color:#c1272d; }
+.group-header { background:#f5f5f5 !important; font-weight:700 !important; color:#333; }
+.filter-info { padding:8px 16px; background:#fafafa; border-bottom:1px solid #f0f0f0; font-size:12px; color:#888; }
+.empty { padding:40px; text-align:center; color:#999; }
+.success-msg { background:#f6ffed; border:1px solid #b7eb8f; color:#389e0d; padding:8px 12px; border-radius:4px; margin-top:8px; font-size:13px; }
+.error-msg { background:#fff2f0; border:1px solid #ffccc7; color:#ff4d4f; padding:8px 12px; border-radius:4px; margin-top:8px; font-size:13px; }
+</style>
+</head>
+<body>
+<div id="loginScreen" style="position:fixed;inset:0;z-index:9999;background:linear-gradient(135deg,#c1272d,#a01818);display:flex;align-items:center;justify-content:center;">
+  <div style="background:#fff;border-radius:12px;padding:36px 40px;width:380px;box-shadow:0 8px 32px rgba(0,0,0,.25);">
+    <h2 style="text-align:center;color:#c1272d;margin-bottom:6px;">党建活动分统计系统</h2>
+    <p style="text-align:center;color:#888;font-size:13px;margin-bottom:24px;">请登录后使用</p>
+    <div style="margin-bottom:16px;">
+      <label style="font-size:13px;color:#555;display:block;margin-bottom:6px;">身份选择</label>
+      <div style="display:flex;gap:8px;">
+        <button id="roleAdmin" onclick="selectRole('admin')" style="flex:1;padding:8px;border:1px solid #d9d9d9;border-radius:6px;cursor:pointer;font-size:13px;" class="role-btn">管理方</button>
+        <button id="roleVisitor" onclick="selectRole('visitor')" style="flex:1;padding:8px;border:1px solid #d9d9d9;border-radius:6px;cursor:pointer;font-size:13px;" class="role-btn">访问搜索方</button>
+      </div>
+    </div>
+    <div id="adminFields" style="display:none;">
+      <div style="margin-bottom:16px;">
+        <label style="font-size:13px;color:#555;display:block;margin-bottom:6px;">管理方密码</label>
+        <input type="password" id="adminPwd" placeholder="请输入管理方密码" style="width:100%;padding:8px 12px;border:1px solid #d9d9d9;border-radius:6px;font-size:13px;">
+      </div>
+    </div>
+    <div id="visitorFields" style="display:none;">
+      <div style="margin-bottom:16px;">
+        <label style="font-size:13px;color:#555;display:block;margin-bottom:6px;">访问方名称（用于水印）</label>
+        <input type="text" id="visitorName" placeholder="请输入您的名称" style="width:100%;padding:8px 12px;border:1px solid #d9d9d9;border-radius:6px;font-size:13px;">
+      </div>
+      <div style="margin-bottom:16px;">
+        <label style="font-size:13px;color:#555;display:block;margin-bottom:6px;">访问方密码</label>
+        <input type="password" id="visitorPwd" placeholder="请输入访问方密码" style="width:100%;padding:8px 12px;border:1px solid #d9d9d9;border-radius:6px;font-size:13px;">
+      </div>
+    </div>
+    <button onclick="doLogin()" style="width:100%;padding:10px;background:#c1272d;color:#fff;border:none;border-radius:6px;cursor:pointer;font-size:14px;">登录</button>
+    <p style="font-size:12px;color:#999;text-align:center;margin-top:12px;">管理方可上传活动、修改成员；访问方仅可查看和反馈</p>
+  </div>
+</div>
+
+<div class="header">
+  <div class="header-inner">
+    <div class="header-logo">
+      <div class="header-logo-text">
+        <span class="logo-line">二院</span>
+        <span class="logo-line">濂青</span>
+        <div class="header-logo-sub">YOUTH</div>
+      </div>
+    </div>
+    <div class="header-info">
+      <h1>党建活动分统计系统</h1>
+      <div class="branch-name">第二临床医学院宗濂尚德书院师生联合党支部</div>
+      <div class="sub">阶段分类 · 重要/普通活动区分 · 双口径计分 · 多格式上传自动加分</div>
+    </div>
+    <div class="header-logos">
+      <div class="header-logo-item">
+        <img src="school_logo.png" alt="校徽">
+        <img src="school_name.png" alt="校名">
+      </div>
+      <div class="header-logos-divider"></div>
+      <div class="header-logo-item">
+        <img src="zonglian_logo.png" alt="宗濂尚德书院">
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toolbar">
+  <div class="group">
+    <label>计分口径：</label>
+    <div class="mode-toggle" id="modeToggle">
+      <button data-mode="normal" class="active">平时统计</button>
+      <button data-mode="evaluate">评优/发展考察</button>
+    </div>
+  </div>
+  <div class="group">
+    <label>发展阶段：</label>
+    <button class="stage-btn active" data-stage="" onclick="setStage('')">全部</button>
+    <button class="stage-btn" data-stage="党员" onclick="setStage('党员')">党员</button>
+    <button class="stage-btn" data-stage="发展对象" onclick="setStage('发展对象')">发展对象</button>
+    <button class="stage-btn" data-stage="入党积极分子" onclick="setStage('入党积极分子')">入党积极分子</button>
+  </div>
+  <div class="group">
+    <input type="text" id="searchBox" placeholder="输入姓名后点击搜索" onkeydown="if(event.key==='Enter')doSearch()">
+    <button class="btn-blue" style="padding:5px 14px;font-size:13px;" onclick="doSearch()">搜索</button>
+    <button class="btn-clear" style="padding:5px 10px;font-size:13px;" onclick="clearSearch()">清除</button>
+  </div>
+  <div class="group" style="margin-left:auto;">
+    <button class="btn-primary" onclick="exportData()">导出数据</button>
+    <button onclick="loadData()">导入数据</button>
+  </div>
+</div>
+
+<div class="stats-bar">
+  <div class="stat-item stat-党员">党员：<span class="num" id="statDang">0</span> 人</div>
+  <div class="stat-item stat-发展对象">发展对象：<span class="num" id="statDev">0</span> 人</div>
+  <div class="stat-item stat-入党积极分子">入党积极分子：<span class="num" id="statAct">0</span> 人</div>
+  <div class="stat-item">活动数：<span class="num" id="statAct2">0</span> 个</div>
+</div>
+
+<div class="feedback-box">
+  <div class="card-title">
+    <span id="feedbackTitle">反馈与处理</span>
+    <span id="userBadge" style="font-size:12px;color:#888;margin-left:auto;"></span>
+  </div>
+  <div id="feedbackList" style="padding:8px 16px;"></div>
+  <div id="feedbackSubmit" style="padding:10px 16px;border-top:1px solid #f0f0f0;display:none;">
+    <div style="font-size:12px;color:#555;margin-bottom:6px;">向管理方反馈加分情况：</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+      <select id="fbMember" style="padding:4px 8px;border:1px solid #d9d9d9;border-radius:4px;font-size:12px;"></select>
+      <select id="fbActivity" style="padding:4px 8px;border:1px solid #d9d9d9;border-radius:4px;font-size:12px;"></select>
+      <input type="number" id="fbValue" placeholder="分值" style="width:60px;padding:4px 8px;border:1px solid #d9d9d9;border-radius:4px;font-size:12px;">
+      <input type="text" id="fbNote" placeholder="备注（可选）" style="flex:1;padding:4px 8px;border:1px solid #d9d9d9;border-radius:4px;font-size:12px;">
+      <button class="btn-blue" style="padding:5px 14px;font-size:12px;" onclick="submitFeedbackForm()">提交反馈</button>
+    </div>
+  </div>
+</div>
+
+<div class="container">
+
+  <!-- 活动管理：重要/普通双版块，各含输入框和文件上传区 -->
+  <div class="card">
+    <div class="card-title">
+      <span>活动管理</span>
+      <div class="batch-bar" id="batchBar" style="display:none;">
+        <span class="batch-info" id="batchInfo"></span>
+        <button class="btn-batch-clear" onclick="clearCheckedActivities()">清除勾选</button>
+        <button class="btn-batch" onclick="clearAllActivities()">一键全清除</button>
+      </div>
+      <div class="legend" id="legend">
+        <span><i style="background:#ff4d4f"></i>重要活动</span>
+        <span><i style="background:#52c41a"></i>普通活动</span>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="add-grid">
+        <!-- 重要党建活动版块 -->
+        <div class="add-box">
+          <h4><span class="badge badge-important">重要</span>重要党建活动</h4>
+          <div class="row">
+            <input type="text" id="impActName" placeholder="输入重要党建活动名称">
+            <input type="date" id="impActDate" style="width:150px;">
+            <button class="btn-primary" onclick="addActivity('important')">添加</button>
+          </div>
+          <div class="upload-row">
+            <input type="file" id="impUpload" accept=".xlsx,.xls,.csv,.docx,.pdf" onchange="handleUpload(event,'important')">
+          </div>
+          <div id="importantUploadResult"></div>
+        </div>
+        <!-- 普通党建活动版块 -->
+        <div class="add-box">
+          <h4><span class="badge badge-normal">普通</span>普通党建活动</h4>
+          <div class="row">
+            <input type="text" id="normActName" placeholder="输入普通党建活动名称">
+            <input type="date" id="normActDate" style="width:150px;">
+            <button class="btn-green" onclick="addActivity('normal')">添加</button>
+          </div>
+          <div class="upload-row">
+            <input type="file" id="normUpload" accept=".xlsx,.xls,.csv,.docx,.pdf" onchange="handleUpload(event,'normal')">
+          </div>
+          <div id="normalUploadResult"></div>
+        </div>
+      </div>
+      <!-- 批量上传活动文件 -->
+      <div class="batch-upload-box">
+        <h4><span class="badge" style="background:#e6f7ff;color:#1890ff;border:1px solid #91d5ff;">批量</span>批量上传活动文件</h4>
+        <div class="batch-upload-row">
+          <label style="font-size:12px;color:#555;">活动类型：</label>
+          <select id="batchActType" style="padding:4px 8px;border:1px solid #d9d9d9;border-radius:4px;font-size:12px;">
+            <option value="normal">普通活动</option>
+            <option value="important">重要活动</option>
+          </select>
+          <label style="font-size:12px;color:#555;">活动时间：</label>
+          <input type="date" id="batchActDate" style="padding:4px 8px;border:1px solid #d9d9d9;border-radius:4px;font-size:12px;">
+          <input type="file" id="batchUpload" accept=".xlsx,.xls,.csv,.docx,.pdf" multiple style="font-size:12px;flex:1;" onchange="batchUploadActivities(event)">
+        </div>
+        <div style="font-size:12px;color:#999;margin-top:6px;">
+          选择多个活动文件批量上传，每个文件名将作为活动名称，统一设置活动类型和时间。文件上传后自动加分（匹配支部名单中的成员）。
+        </div>
+        <div id="batchUploadResult"></div>
+      </div>
+      <div class="activity-list" id="activityList"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">
+      <span>人员管理</span>
+      <div class="batch-bar" style="display:flex;flex-wrap:wrap;gap:8px;">
+        <input type="text" id="wpsLinkInput" placeholder="粘贴WPS文件夹链接" style="padding:4px 10px;border:1px solid #d9d9d9;border-radius:4px;font-size:12px;width:220px;" value="https://plus.wps.cn/fab/ent/fl/caMjQt8i75O0">
+        <button class="btn-blue" style="padding:4px 12px;font-size:12px;" onclick="syncFromWPS()">从WPS同步</button>
+        <span style="width:1px;background:#ddd;"></span>
+        <label style="font-size:12px;color:#555;">上传文件：</label>
+        <input type="file" id="stageSyncUpload" accept=".xlsx,.xls,.csv" multiple style="font-size:12px;" onchange="syncFromFiles(event)">
+      </div>
+    </div>
+    <div class="filter-info">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px;">
+        <input type="text" id="memberSearchBox" placeholder="搜索姓名..." style="padding:4px 10px;border:1px solid #d9d9d9;border-radius:4px;font-size:12px;width:160px;" oninput="memberSearchKw=this.value;renderMemberTable()">
+        <div style="display:flex;gap:6px;">
+          <button class="stage-btn active" style="font-size:12px;padding:3px 12px;" onclick="setMemberStageFilter('')">全部</button>
+          <button class="stage-btn" style="font-size:12px;padding:3px 12px;" onclick="setMemberStageFilter('党员')">党员</button>
+          <button class="stage-btn" style="font-size:12px;padding:3px 12px;" onclick="setMemberStageFilter('发展对象')">发展对象</button>
+          <button class="stage-btn" style="font-size:12px;padding:3px 12px;" onclick="setMemberStageFilter('入党积极分子')">入党积极分子</button>
+        </div>
+      </div>
+      提示：粘贴WPS链接点击"从WPS同步"可自动获取最新名单（需浏览器已登录WPS）；也可上传WPS导出的Excel文件补充名单。上传的文件只添加WPS名单中没有的新成员，不与已有名单重合，不移除任何已有人员。同步会保留已有成员的活动分数。
+    </div>
+    <div class="table-wrap" style="max-height:400px;">
+      <table id="memberTable"></table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span>统计表格</span></div>
+    <div class="filter-info" id="filterInfo"></div>
+    <div class="table-wrap">
+      <table id="dataTable"></table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">
+      <span>时段导出（评优/发展考察）</span>
+    </div>
+    <div class="filter-info">
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+        <label style="font-size:12px;color:#555;">起始日期：</label>
+        <input type="date" id="exportStartDate" style="padding:4px 8px;border:1px solid #d9d9d9;border-radius:4px;font-size:12px;">
+        <label style="font-size:12px;color:#555;">截止日期：</label>
+        <input type="date" id="exportEndDate" style="padding:4px 8px;border:1px solid #d9d9d9;border-radius:4px;font-size:12px;">
+        <button class="btn-blue" style="padding:5px 16px;font-size:12px;" onclick="exportByTimeRange()">导出时段加分总和</button>
+        <span id="exportInfo" style="font-size:12px;color:#888;"></span>
+      </div>
+      <div style="font-size:12px;color:#999;margin-top:8px;">
+        选择起止日期，导出该时段内添加的党建活动，按评优/发展考察口径（总分=活动实际分值×活动倍数，普通默认0.5，重要默认1，可在活动列表中调整）统计每位成员的加分总和，导出为Excel文件。
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">
+      <span>数据同步</span>
+    </div>
+    <div class="filter-info">
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+        <label style="font-size:12px;color:#555;">WPS云链接：</label>
+        <input type="text" id="syncDataLink" placeholder="粘贴WPS云数据文件链接" style="padding:4px 10px;border:1px solid #d9d9d9;border-radius:4px;font-size:12px;width:280px;" value="">
+        <button class="btn-blue" style="padding:5px 14px;font-size:12px;" onclick="syncCloudData()">从云同步</button>
+        <button class="btn-green" style="padding:5px 14px;font-size:12px;" onclick="uploadCloudData()">上传到云</button>
+        <span id="syncResult" style="font-size:12px;color:#888;"></span>
+      </div>
+      <div style="font-size:12px;color:#999;margin-top:8px;">
+        将系统数据同步到WPS云实现多人共享。点击"上传到云"将当前活动和加分数据生成JSON文件并下载，在WPS云上传该文件获取分享链接，将链接粘贴到上方输入框，对方点击"从云同步"即可拉取全部数据。也可点击"导出数据"手动备份。
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<input type="file" id="fileInput" accept=".json" style="display:none">
+
+<script>
+const MEMBERS_BASE = [{"name": "吕文菲", "stage": "党员", "grade": "2022级", "political": "中共预备党员", "role": ""}, {"name": "梁杰婷", "stage": "党员", "grade": "2022级", "political": "中共党员", "role": ""}, {"name": "刘丰硕", "stage": "党员", "grade": "2022级", "political": "中共预备党员", "role": ""}, {"name": "赵婧", "stage": "党员", "grade": "2022级", "political": "中共党员", "role": ""}, {"name": "闫靖宇", "stage": "党员", "grade": "2022级", "political": "中共党员", "role": ""}, {"name": "杜柳", "stage": "党员", "grade": "2022级", "political": "中共党员", "role": ""}, {"name": "李刘艳", "stage": "党员", "grade": "2022级", "political": "中共党员", "role": ""}, {"name": "张钟源", "stage": "党员", "grade": "2022级", "political": "中共党员", "role": ""}, {"name": "罗尧博", "stage": "党员", "grade": "2022级", "political": "中共党员", "role": ""}, {"name": "高千涵", "stage": "党员", "grade": "2022级", "political": "中共党员", "role": ""}, {"name": "滕洁英", "stage": "党员", "grade": "2022级", "political": "中共党员", "role": ""}, {"name": "李喆", "stage": "党员", "grade": "2023级", "political": "中共党员", "role": ""}, {"name": "刘纯豪", "stage": "党员", "grade": "2022级", "political": "中共预备党员", "role": ""}, {"name": "杨宏朗", "stage": "党员", "grade": "2022级", "political": "中共预备党员", "role": ""}, {"name": "吴聪", "stage": "党员", "grade": "2022级", "political": "中共预备党员", "role": ""}, {"name": "赵煜", "stage": "党员", "grade": "2022级", "political": "中共预备党员", "role": ""}, {"name": "马佩茹", "stage": "党员", "grade": "2022级", "political": "中共预备党员", "role": ""}, {"name": "王天地", "stage": "党员", "grade": "2022级", "political": "中共预备党员", "role": ""}, {"name": "王璐璐", "stage": "党员", "grade": "2022级", "political": "中共预备党员", "role": ""}, {"name": "邓淋戈", "stage": "党员", "grade": "2022级", "political": "中共预备党员", "role": ""}, {"name": "代佳璇", "stage": "党员", "grade": "2022级", "political": "中共预备党员", "role": ""}, {"name": "吕连喜", "stage": "党员", "grade": "2022级", "political": "中共预备党员", "role": ""}, {"name": "刘紫彤", "stage": "党员", "grade": "2022级", "political": "中共预备党员", "role": ""}, {"name": "李乐", "stage": "党员", "grade": "2022级", "political": "中共预备党员", "role": ""}, {"name": "张若涵", "stage": "党员", "grade": "2022级", "political": "中共预备党员", "role": ""}, {"name": "陈卜豪", "stage": "党员", "grade": "2022级", "political": "中共预备党员", "role": ""}, {"name": "赵俊彦", "stage": "党员", "grade": "2022级", "political": "中共预备党员", "role": ""}, {"name": "袁可馨", "stage": "党员", "grade": "2022级", "political": "中共预备党员", "role": ""}, {"name": "姬嘉宏", "stage": "党员", "grade": "2022级", "political": "中共预备党员", "role": ""}, {"name": "景琪雅", "stage": "党员", "grade": "2022级", "political": "中共预备党员", "role": ""}, {"name": "王子慕", "stage": "党员", "grade": "2023级", "political": "中共预备党员", "role": ""}, {"name": "刘璞欣", "stage": "党员", "grade": "2023级", "political": "中共预备党员", "role": ""}, {"name": "张行昊", "stage": "党员", "grade": "2023级", "political": "中共预备党员", "role": ""}, {"name": "胡可心", "stage": "党员", "grade": "2023级", "political": "中共预备党员", "role": ""}, {"name": "姚裕玲", "stage": "党员", "grade": "2023级", "political": "中共预备党员", "role": ""}, {"name": "柴梦晨", "stage": "党员", "grade": "2023级", "political": "中共预备党员", "role": ""}, {"name": "郭仪欣", "stage": "党员", "grade": "2023级", "political": "中共预备党员", "role": ""}, {"name": "韩奇佑", "stage": "党员", "grade": "2023级", "political": "中共预备党员", "role": ""}, {"name": "于宸", "stage": "党员", "grade": "2022级", "political": "中共预备党员", "role": ""}, {"name": "王艺学", "stage": "党员", "grade": "2022级", "political": "中共预备党员", "role": ""}, {"name": "王佳怡", "stage": "党员", "grade": "2022级", "political": "中共预备党员", "role": ""}, {"name": "何橙睿", "stage": "党员", "grade": "2022级", "political": "中共预备党员", "role": ""}, {"name": "柴翔", "stage": "党员", "grade": "2022级", "political": "中共预备党员", "role": ""}, {"name": "常敏瑞", "stage": "党员", "grade": "2022级", "political": "中共预备党员", "role": ""}, {"name": "王思嘉", "stage": "党员", "grade": "2023级", "political": "中共预备党员", "role": ""}, {"name": "王斌", "stage": "党员", "grade": "2023级", "political": "中共预备党员", "role": ""}, {"name": "毛怡可", "stage": "党员", "grade": "2023级", "political": "中共预备党员", "role": ""}, {"name": "叶童童", "stage": "党员", "grade": "2023级", "political": "中共预备党员", "role": ""}, {"name": "邬杰铭", "stage": "党员", "grade": "2023级", "political": "中共预备党员", "role": ""}, {"name": "孙久贺", "stage": "党员", "grade": "2023级", "political": "中共预备党员", "role": ""}, {"name": "杨挺", "stage": "党员", "grade": "2023级", "political": "中共预备党员", "role": ""}, {"name": "侯景潇", "stage": "党员", "grade": "2023级", "political": "中共预备党员", "role": ""}, {"name": "党浩仁", "stage": "党员", "grade": "2023级", "political": "中共预备党员", "role": ""}, {"name": "徐子璇", "stage": "党员", "grade": "2023级", "political": "中共预备党员", "role": ""}, {"name": "彭宇舟", "stage": "党员", "grade": "2023级", "political": "中共预备党员", "role": ""}, {"name": "程懿博", "stage": "党员", "grade": "2023级", "political": "中共预备党员", "role": ""}, {"name": "王文语", "stage": "党员", "grade": "2024级", "political": "中共预备党员", "role": ""}, {"name": "王梓瑞", "stage": "党员", "grade": "2024级", "political": "中共预备党员", "role": ""}, {"name": "李姿蓉", "stage": "党员", "grade": "2024级", "political": "中共预备党员", "role": ""}, {"name": "武恒立", "stage": "党员", "grade": "2024级", "political": "中共预备党员", "role": ""}, {"name": "罗娇宇", "stage": "党员", "grade": "2024级", "political": "中共预备党员", "role": ""}, {"name": "梁栋", "stage": "党员", "grade": "2024级", "political": "中共预备党员", "role": ""}, {"name": "韦铄威", "stage": "党员", "grade": "2024级", "political": "中共预备党员", "role": ""}, {"name": "杨智捷", "stage": "党员", "grade": "2024级", "political": "中共预备党员", "role": ""}, {"name": "漆昊明", "stage": "发展对象", "grade": "2022级", "political": "共青团员", "role": ""}, {"name": "郑雯文", "stage": "发展对象", "grade": "2024级", "political": "共青团员", "role": ""}, {"name": "王彬权", "stage": "发展对象", "grade": "2022级", "political": "共青团员", "role": ""}, {"name": "高子瑜", "stage": "入党积极分子", "grade": "2023级", "political": "共青团员", "role": ""}, {"name": "时峰", "stage": "入党积极分子", "grade": "2023级", "political": "共青团员", "role": ""}, {"name": "陶栎然", "stage": "入党积极分子", "grade": "2023级", "political": "共青团员", "role": ""}, {"name": "陈梓煊", "stage": "入党积极分子", "grade": "2023级", "political": "共青团员", "role": ""}, {"name": "李欣怡婷", "stage": "入党积极分子", "grade": "2023级", "political": "共青团员", "role": ""}, {"name": "陈怡彤", "stage": "入党积极分子", "grade": "2023级", "political": "共青团员", "role": ""}, {"name": "祖米拉·那比", "stage": "入党积极分子", "grade": "2023级", "political": "共青团员", "role": ""}, {"name": "赵金鸣", "stage": "入党积极分子", "grade": "2023级", "political": "共青团员", "role": ""}, {"name": "田兰馨", "stage": "入党积极分子", "grade": "2023级", "political": "共青团员", "role": ""}, {"name": "柴昱昆", "stage": "入党积极分子", "grade": "2023级", "political": "共青团员", "role": ""}, {"name": "王枢炀", "stage": "入党积极分子", "grade": "2023级", "political": "共青团员", "role": ""}, {"name": "陈妍瑾", "stage": "入党积极分子", "grade": "2023级", "political": "共青团员", "role": ""}, {"name": "王欣怡", "stage": "入党积极分子", "grade": "2023级", "political": "共青团员", "role": ""}, {"name": "刘妍", "stage": "入党积极分子", "grade": "2023级", "political": "共青团员", "role": ""}, {"name": "张翅", "stage": "入党积极分子", "grade": "2023级", "political": "共青团员", "role": ""}, {"name": "白颖丽", "stage": "入党积极分子", "grade": "2023级", "political": "共青团员", "role": ""}, {"name": "唐宁", "stage": "入党积极分子", "grade": "2023级", "political": "共青团员", "role": ""}, {"name": "李佳为", "stage": "入党积极分子", "grade": "2023级", "political": "共青团员", "role": ""}, {"name": "陈皓楠", "stage": "入党积极分子", "grade": "2023级", "political": "共青团员", "role": ""}, {"name": "迪丽娜孜·阿里甫", "stage": "入党积极分子", "grade": "2023级", "political": "共青团员", "role": ""}, {"name": "伏辰曦", "stage": "入党积极分子", "grade": "2023级", "political": "共青团员", "role": ""}, {"name": "梁晶晶", "stage": "入党积极分子", "grade": "2023级", "political": "共青团员", "role": ""}, {"name": "张嗣童", "stage": "入党积极分子", "grade": "2023级", "political": "共青团员", "role": ""}, {"name": "申鹭云", "stage": "入党积极分子", "grade": "2023级", "political": "共青团员", "role": ""}, {"name": "张仡宸", "stage": "入党积极分子", "grade": "2023级", "political": "共青团员", "role": ""}, {"name": "张晨阳", "stage": "入党积极分子", "grade": "2023级", "political": "共青团员", "role": ""}, {"name": "杰苏尔·库尔班", "stage": "入党积极分子", "grade": "2023级", "political": "共青团员", "role": ""}, {"name": "晋书香", "stage": "入党积极分子", "grade": "2023级", "political": "共青团员", "role": ""}, {"name": "赵琳婷", "stage": "入党积极分子", "grade": "2023级", "political": "共青团员", "role": ""}, {"name": "罗朋鑫", "stage": "入党积极分子", "grade": "2023级", "political": "共青团员", "role": ""}, {"name": "弓璐", "stage": "入党积极分子", "grade": "2023级", "political": "共青团员", "role": ""}, {"name": "马力莎", "stage": "入党积极分子", "grade": "2023级", "political": "共青团员", "role": ""}, {"name": "徐文昊", "stage": "入党积极分子", "grade": "2023级", "political": "共青团员", "role": ""}, {"name": "张琳婉", "stage": "入党积极分子", "grade": "2023级", "political": "共青团员", "role": ""}, {"name": "胡柄荣", "stage": "入党积极分子", "grade": "2023级", "political": "共青团员", "role": ""}, {"name": "刘若晨", "stage": "入党积极分子", "grade": "2023级", "political": "共青团员", "role": ""}, {"name": "谢海澎", "stage": "入党积极分子", "grade": "2023级", "political": "共青团员", "role": ""}, {"name": "李佳宾", "stage": "入党积极分子", "grade": "2023级", "political": "共青团员", "role": ""}, {"name": "胡昕瑞", "stage": "入党积极分子", "grade": "2023级", "political": "共青团员", "role": ""}, {"name": "阚立志", "stage": "入党积极分子", "grade": "2023级", "political": "共青团员", "role": ""}, {"name": "杨李堃", "stage": "入党积极分子", "grade": "2022级", "political": "共青团员", "role": ""}, {"name": "李梦琪", "stage": "入党积极分子", "grade": "2022级", "political": "共青团员", "role": ""}, {"name": "刘沅沅", "stage": "入党积极分子", "grade": "2022级", "political": "共青团员", "role": ""}, {"name": "范瑞", "stage": "入党积极分子", "grade": "2022级", "political": "共青团员", "role": ""}, {"name": "丁国烜", "stage": "入党积极分子", "grade": "2022级", "political": "共青团员", "role": ""}, {"name": "张一彤", "stage": "入党积极分子", "grade": "2022级", "political": "共青团员", "role": ""}, {"name": "刘子昂", "stage": "入党积极分子", "grade": "2022级", "political": "共青团员", "role": ""}, {"name": "王宇航", "stage": "入党积极分子", "grade": "2022级", "political": "共青团员", "role": ""}, {"name": "孙悦", "stage": "入党积极分子", "grade": "2022级", "political": "共青团员", "role": ""}, {"name": "张道正", "stage": "入党积极分子", "grade": "2022级", "political": "共青团员", "role": ""}, {"name": "周钰馨", "stage": "入党积极分子", "grade": "2022级", "political": "共青团员", "role": ""}, {"name": "王佳莹", "stage": "入党积极分子", "grade": "2022级", "political": "共青团员", "role": ""}, {"name": "韦玉婷", "stage": "入党积极分子", "grade": "2022级", "political": "共青团员", "role": ""}, {"name": "黄鹏龙", "stage": "入党积极分子", "grade": "2022级", "political": "共青团员", "role": ""}, {"name": "白晨曦", "stage": "入党积极分子", "grade": "2022级", "political": "共青团员", "role": ""}, {"name": "陈思远", "stage": "入党积极分子", "grade": "2022级", "political": "共青团员", "role": ""}, {"name": "赵可盈", "stage": "入党积极分子", "grade": "2022级", "political": "共青团员", "role": ""}, {"name": "刘雨劼", "stage": "入党积极分子", "grade": "2022级", "political": "共青团员", "role": ""}, {"name": "梁家兴", "stage": "入党积极分子", "grade": "2022级", "political": "共青团员", "role": ""}, {"name": "陈鹏皓", "stage": "入党积极分子", "grade": "2022级", "political": "共青团员", "role": ""}, {"name": "刘子圻", "stage": "入党积极分子", "grade": "2022级", "political": "共青团员", "role": ""}, {"name": "杨晶晶", "stage": "入党积极分子", "grade": "2022级", "political": "共青团员", "role": ""}, {"name": "张悦健", "stage": "入党积极分子", "grade": "2022级", "political": "共青团员", "role": ""}, {"name": "高玮琪", "stage": "入党积极分子", "grade": "2022级", "political": "共青团员", "role": ""}, {"name": "黄昊哲", "stage": "入党积极分子", "grade": "2022级", "political": "共青团员", "role": ""}, {"name": "汲宣亿", "stage": "入党积极分子", "grade": "2022级", "political": "共青团员", "role": ""}, {"name": "乔阳阳", "stage": "入党积极分子", "grade": "2022级", "political": "共青团员", "role": ""}, {"name": "宋佳芮", "stage": "入党积极分子", "grade": "2022级", "political": "共青团员", "role": ""}, {"name": "王乐", "stage": "入党积极分子", "grade": "2022级", "political": "共青团员", "role": ""}, {"name": "胡一丁", "stage": "入党积极分子", "grade": "2022级", "political": "共青团员", "role": ""}, {"name": "李榆霞", "stage": "入党积极分子", "grade": "2022级", "political": "共青团员", "role": ""}, {"name": "邹倩琳", "stage": "入党积极分子", "grade": "2022级", "political": "共青团员", "role": ""}, {"name": "张宇恒", "stage": "入党积极分子", "grade": "2022级", "political": "共青团员", "role": ""}, {"name": "张雨", "stage": "入党积极分子", "grade": "2022级", "political": "共青团员", "role": ""}, {"name": "邓祥瑞", "stage": "入党积极分子", "grade": "2022级", "political": "共青团员", "role": ""}, {"name": "黄昊", "stage": "入党积极分子", "grade": "2022级", "political": "共青团员", "role": ""}, {"name": "李婧", "stage": "入党积极分子", "grade": "2022级", "political": "共青团员", "role": ""}, {"name": "郝嘉毅", "stage": "入党积极分子", "grade": "2022级", "political": "共青团员", "role": ""}, {"name": "朱峻贤", "stage": "入党积极分子", "grade": "2022级", "political": "共青团员", "role": ""}, {"name": "刘丹", "stage": "入党积极分子", "grade": "2022级", "political": "共青团员", "role": ""}, {"name": "土比子拉", "stage": "入党积极分子", "grade": "2022级", "political": "共青团员", "role": ""}, {"name": "周漪欣", "stage": "入党积极分子", "grade": "2022级", "political": "共青团员", "role": ""}, {"name": "王艳", "stage": "入党积极分子", "grade": "2022级", "political": "共青团员", "role": ""}, {"name": "袁珂忻", "stage": "入党积极分子", "grade": "2022级", "political": "共青团员", "role": ""}, {"name": "高荣荣", "stage": "入党积极分子", "grade": "2022级", "political": "共青团员", "role": ""}, {"name": "黄焕彬", "stage": "入党积极分子", "grade": "2022级", "political": "共青团员", "role": ""}, {"name": "普航欣", "stage": "入党积极分子", "grade": "2022级", "political": "共青团员", "role": ""}, {"name": "王凌萱", "stage": "入党积极分子", "grade": "2022级", "political": "共青团员", "role": ""}, {"name": "张亚东", "stage": "入党积极分子", "grade": "2022级", "political": "共青团员", "role": ""}, {"name": "王帅", "stage": "入党积极分子", "grade": "2022级", "political": "共青团员", "role": ""}, {"name": "刘慕晨", "stage": "入党积极分子", "grade": "2022级", "political": "共青团员", "role": ""}, {"name": "郭颖欣", "stage": "入党积极分子", "grade": "2022级", "political": "共青团员", "role": ""}, {"name": "肖先悦", "stage": "入党积极分子", "grade": "2022级", "political": "共青团员", "role": ""}, {"name": "马天祎", "stage": "入党积极分子", "grade": "2022级", "political": "共青团员", "role": ""}, {"name": "潘执成", "stage": "入党积极分子", "grade": "2022级", "political": "共青团员", "role": ""}, {"name": "颜勃", "stage": "入党积极分子", "grade": "2022级", "political": "共青团员", "role": ""}, {"name": "胡显巧", "stage": "入党积极分子", "grade": "2022级", "political": "共青团员", "role": ""}, {"name": "杨欣嫣", "stage": "入党积极分子", "grade": "2022级", "political": "共青团员", "role": ""}, {"name": "胡奕晗", "stage": "入党积极分子", "grade": "2022级", "political": "共青团员", "role": ""}, {"name": "查梦瑶", "stage": "入党积极分子", "grade": "2022级", "political": "共青团员", "role": ""}, {"name": "朴天宇", "stage": "入党积极分子", "grade": "2022级", "political": "共青团员", "role": ""}, {"name": "张蕊", "stage": "入党积极分子", "grade": "2022级", "political": "共青团员", "role": ""}, {"name": "刘凯", "stage": "入党积极分子", "grade": "2022级", "political": "共青团员", "role": ""}, {"name": "焦晗", "stage": "入党积极分子", "grade": "2022级", "political": "共青团员", "role": ""}, {"name": "苗昕驰", "stage": "入党积极分子", "grade": "2022级", "political": "共青团员", "role": ""}, {"name": "孔一飞", "stage": "入党积极分子", "grade": "2022级", "political": "共青团员", "role": ""}, {"name": "郭晓睿", "stage": "入党积极分子", "grade": "2022级", "political": "共青团员", "role": ""}, {"name": "杨嘉琛", "stage": "入党积极分子", "grade": "2022级", "political": "共青团员", "role": ""}, {"name": "赖思思", "stage": "入党积极分子", "grade": "2022级", "political": "共青团员", "role": ""}, {"name": "聂婷", "stage": "入党积极分子", "grade": "2022级", "political": "共青团员", "role": ""}, {"name": "张昊", "stage": "入党积极分子", "grade": "2022级", "political": "共青团员", "role": ""}, {"name": "刘盼", "stage": "入党积极分子", "grade": "2022级", "political": "共青团员", "role": ""}, {"name": "吕玉彤", "stage": "入党积极分子", "grade": "2022级", "political": "共青团员", "role": ""}, {"name": "范凯鑫", "stage": "入党积极分子", "grade": "2022级", "political": "共青团员", "role": ""}, {"name": "毛文乾", "stage": "入党积极分子", "grade": "2022级", "political": "共青团员", "role": ""}, {"name": "郝康荣", "stage": "入党积极分子", "grade": "2022级", "political": "共青团员", "role": ""}, {"name": "李卓然", "stage": "入党积极分子", "grade": "2022级", "political": "共青团员", "role": ""}, {"name": "闫小睿", "stage": "入党积极分子", "grade": "2022级", "political": "共青团员", "role": ""}, {"name": "张德良", "stage": "入党积极分子", "grade": "2022级", "political": "共青团员", "role": ""}, {"name": "付铭仕", "stage": "入党积极分子", "grade": "2022级", "political": "共青团员", "role": ""}, {"name": "吴文博", "stage": "入党积极分子", "grade": "2022级", "political": "共青团员", "role": ""}, {"name": "杨荣榛", "stage": "入党积极分子", "grade": "2022级", "political": "共青团员", "role": ""}, {"name": "杨普伟", "stage": "入党积极分子", "grade": "2022级", "political": "共青团员", "role": ""}, {"name": "孟沛元", "stage": "入党积极分子", "grade": "2022级", "political": "共青团员", "role": ""}, {"name": "王展宏", "stage": "入党积极分子", "grade": "2022级", "political": "共青团员", "role": ""}, {"name": "孙晗", "stage": "入党积极分子", "grade": "2022级", "political": "共青团员", "role": ""}, {"name": "陈志颖", "stage": "入党积极分子", "grade": "2022级", "political": "共青团员", "role": ""}, {"name": "李奔奔", "stage": "入党积极分子", "grade": "2022级", "political": "共青团员", "role": ""}, {"name": "陈顺钰", "stage": "入党积极分子", "grade": "2022级", "political": "共青团员", "role": ""}, {"name": "罗文轩", "stage": "入党积极分子", "grade": "2022级", "political": "共青团员", "role": ""}, {"name": "徐清扬", "stage": "入党积极分子", "grade": "2022级", "political": "共青团员", "role": ""}, {"name": "杨嘉林", "stage": "入党积极分子", "grade": "2022级", "political": "共青团员", "role": ""}, {"name": "郭楠楠", "stage": "入党积极分子", "grade": "2022级", "political": "共青团员", "role": ""}, {"name": "卫佳璐", "stage": "入党积极分子", "grade": "2022级", "political": "共青团员", "role": ""}, {"name": "权若希", "stage": "入党积极分子", "grade": "2022级", "political": "共青团员", "role": ""}, {"name": "彭欣怡", "stage": "入党积极分子", "grade": "2022级", "political": "共青团员", "role": ""}, {"name": "刘祥宇", "stage": "入党积极分子", "grade": "2022级", "political": "共青团员", "role": ""}, {"name": "简馨斐", "stage": "入党积极分子", "grade": "2023级", "political": "共青团员", "role": ""}, {"name": "高诗棋", "stage": "入党积极分子", "grade": "2023级", "political": "共青团员", "role": ""}, {"name": "阳欣容", "stage": "入党积极分子", "grade": "2023级", "political": "共青团员", "role": ""}, {"name": "龚子愉", "stage": "入党积极分子", "grade": "2023级", "political": "共青团员", "role": ""}, {"name": "赵斯宇", "stage": "入党积极分子", "grade": "2023级", "political": "共青团员", "role": ""}, {"name": "张琬纯", "stage": "入党积极分子", "grade": "2023级", "political": "共青团员", "role": ""}, {"name": "李瀚秦", "stage": "入党积极分子", "grade": "2023级", "political": "共青团员", "role": ""}, {"name": "朱婧祺", "stage": "入党积极分子", "grade": "2023级", "political": "共青团员", "role": ""}, {"name": "向中华", "stage": "入党积极分子", "grade": "2023级", "political": "共青团员", "role": ""}, {"name": "梁心如", "stage": "入党积极分子", "grade": "2023级", "political": "共青团员", "role": ""}, {"name": "徐子雯", "stage": "入党积极分子", "grade": "2023级", "political": "共青团员", "role": ""}, {"name": "代祖春", "stage": "入党积极分子", "grade": "2023级", "political": "共青团员", "role": ""}, {"name": "张雪燕", "stage": "入党积极分子", "grade": "2023级", "political": "共青团员", "role": ""}, {"name": "宋雨潇", "stage": "入党积极分子", "grade": "2023级", "political": "共青团员", "role": ""}, {"name": "赵云曦", "stage": "入党积极分子", "grade": "2023级", "political": "共青团员", "role": ""}, {"name": "冯实基", "stage": "入党积极分子", "grade": "2023级", "political": "共青团员", "role": ""}, {"name": "李欣", "stage": "入党积极分子", "grade": "2024级", "political": "共青团员", "role": ""}, {"name": "王晟睿", "stage": "入党积极分子", "grade": "2024级", "political": "共青团员", "role": ""}, {"name": "张鑫浩", "stage": "入党积极分子", "grade": "2024级", "political": "共青团员", "role": ""}, {"name": "张妍卓尔", "stage": "入党积极分子", "grade": "2024级", "political": "共青团员", "role": ""}, {"name": "李天浩", "stage": "入党积极分子", "grade": "2024级", "political": "共青团员", "role": ""}, {"name": "牛安珂", "stage": "入党积极分子", "grade": "2024级", "political": "共青团员", "role": ""}, {"name": "秦佳语", "stage": "入党积极分子", "grade": "2024级", "political": "共青团员", "role": ""}, {"name": "王琪", "stage": "入党积极分子", "grade": "2024级", "political": "共青团员", "role": ""}, {"name": "廖章程", "stage": "入党积极分子", "grade": "2024级", "political": "共青团员", "role": ""}, {"name": "贾伊泽", "stage": "入党积极分子", "grade": "2024级", "political": "共青团员", "role": ""}, {"name": "解昊霖", "stage": "入党积极分子", "grade": "2024级", "political": "共青团员", "role": ""}, {"name": "王奕卓", "stage": "入党积极分子", "grade": "2024级", "political": "共青团员", "role": ""}, {"name": "文如海", "stage": "入党积极分子", "grade": "2024级", "political": "共青团员", "role": ""}, {"name": "陈艳丽", "stage": "入党积极分子", "grade": "2024级", "political": "共青团员", "role": ""}, {"name": "高鸣阳", "stage": "入党积极分子", "grade": "2024级", "political": "共青团员", "role": ""}, {"name": "刘雨桐", "stage": "入党积极分子", "grade": "2024级", "political": "共青团员", "role": ""}, {"name": "李润延", "stage": "入党积极分子", "grade": "2024级", "political": "共青团员", "role": ""}, {"name": "张轩铭", "stage": "入党积极分子", "grade": "2024级", "political": "共青团员", "role": ""}, {"name": "郭芮彤", "stage": "入党积极分子", "grade": "2024级", "political": "共青团员", "role": ""}, {"name": "刘昊", "stage": "入党积极分子", "grade": "2024级", "political": "共青团员", "role": ""}, {"name": "金子涵", "stage": "入党积极分子", "grade": "2024级", "political": "共青团员", "role": ""}, {"name": "章靖涵", "stage": "入党积极分子", "grade": "2022级", "political": "共青团员", "role": ""}, {"name": "王若琳", "stage": "入党积极分子", "grade": "2022级", "political": "共青团员", "role": ""}, {"name": "程子诺", "stage": "入党积极分子", "grade": "2022级", "political": "共青团员", "role": ""}, {"name": "周武兵", "stage": "入党积极分子", "grade": "2022级", "political": "共青团员", "role": ""}, {"name": "洪浩洋", "stage": "入党积极分子", "grade": "2022级", "political": "共青团员", "role": ""}, {"name": "吕沫瑶", "stage": "入党积极分子", "grade": "2022级", "political": "共青团员", "role": ""}, {"name": "成梓熙", "stage": "入党积极分子", "grade": "2022级", "political": "共青团员", "role": ""}, {"name": "窦国桢", "stage": "入党积极分子", "grade": "2022级", "political": "共青团员", "role": ""}, {"name": "孔嘉怡", "stage": "入党积极分子", "grade": "2023级", "political": "共青团员", "role": ""}, {"name": "于欣然", "stage": "入党积极分子", "grade": "2023级", "political": "共青团员", "role": ""}, {"name": "梁荣莉", "stage": "入党积极分子", "grade": "2023级", "political": "共青团员", "role": ""}, {"name": "刘梓晟", "stage": "入党积极分子", "grade": "2023级", "political": "共青团员", "role": ""}, {"name": "刘杨", "stage": "入党积极分子", "grade": "2023级", "political": "共青团员", "role": ""}, {"name": "郝芮荧", "stage": "入党积极分子", "grade": "2023级", "political": "共青团员", "role": ""}, {"name": "王浩莹", "stage": "入党积极分子", "grade": "2023级", "political": "共青团员", "role": ""}, {"name": "王英茹", "stage": "入党积极分子", "grade": "2023级", "political": "共青团员", "role": ""}, {"name": "李鑫博", "stage": "入党积极分子", "grade": "2023级", "political": "共青团员", "role": ""}, {"name": "李星冉", "stage": "入党积极分子", "grade": "2023级", "political": "共青团员", "role": ""}, {"name": "李家怡", "stage": "入党积极分子", "grade": "2023级", "political": "共青团员", "role": ""}, {"name": "郝姝月", "stage": "入党积极分子", "grade": "2023级", "political": "共青团员", "role": ""}, {"name": "霍研峰", "stage": "入党积极分子", "grade": "2023级", "political": "共青团员", "role": ""}, {"name": "简睿杰", "stage": "入党积极分子", "grade": "2023级", "political": "共青团员", "role": ""}, {"name": "张瑞涛", "stage": "入党积极分子", "grade": "2023级", "political": "共青团员", "role": ""}, {"name": "范正韬", "stage": "入党积极分子", "grade": "2023级", "political": "共青团员", "role": ""}, {"name": "潘嘉岳", "stage": "入党积极分子", "grade": "2024级", "political": "共青团员", "role": ""}, {"name": "李心语", "stage": "入党积极分子", "grade": "2024级", "political": "共青团员", "role": ""}, {"name": "周思彤", "stage": "入党积极分子", "grade": "2024级", "political": "共青团员", "role": ""}, {"name": "杨卢昊瀚", "stage": "入党积极分子", "grade": "2024级", "political": "共青团员", "role": ""}, {"name": "赵雪琪", "stage": "入党积极分子", "grade": "2024级", "political": "共青团员", "role": ""}, {"name": "李昂", "stage": "入党积极分子", "grade": "2024级", "political": "共青团员", "role": ""}, {"name": "郭文文", "stage": "入党积极分子", "grade": "2024级", "political": "共青团员", "role": ""}, {"name": "王彤宇", "stage": "入党积极分子", "grade": "2024级", "political": "共青团员", "role": ""}, {"name": "郝立恬", "stage": "入党积极分子", "grade": "2024级", "political": "共青团员", "role": ""}, {"name": "佘雯婕", "stage": "入党积极分子", "grade": "2024级", "political": "共青团员", "role": ""}, {"name": "席艺文", "stage": "入党积极分子", "grade": "2024级", "political": "共青团员", "role": ""}, {"name": "徐梓洋", "stage": "入党积极分子", "grade": "2024级", "political": "共青团员", "role": ""}, {"name": "周赫", "stage": "入党积极分子", "grade": "2024级", "political": "共青团员", "role": ""}, {"name": "刘希孟", "stage": "入党积极分子", "grade": "2024级", "political": "共青团员", "role": ""}, {"name": "丁汉枢", "stage": "入党积极分子", "grade": "2024级", "political": "共青团员", "role": ""}, {"name": "王远迪", "stage": "入党积极分子", "grade": "2023级", "political": "共青团员", "role": ""}, {"name": "王季坤", "stage": "入党积极分子", "grade": "2024级", "political": "共青团员", "role": ""}, {"name": "王睿轩", "stage": "入党积极分子", "grade": "2024级", "political": "共青团员", "role": ""}, {"name": "主永亮", "stage": "入党积极分子", "grade": "2024级", "political": "共青团员", "role": ""}, {"name": "刘千", "stage": "入党积极分子", "grade": "2024级", "political": "共青团员", "role": ""}, {"name": "刘炳村", "stage": "入党积极分子", "grade": "2023级", "political": "共青团员", "role": ""}, {"name": "闫俣嘉", "stage": "入党积极分子", "grade": "2023级", "political": "共青团员", "role": ""}, {"name": "许海涵", "stage": "入党积极分子", "grade": "2024级", "political": "共青团员", "role": ""}, {"name": "孙芳", "stage": "入党积极分子", "grade": "2024级", "political": "共青团员", "role": ""}, {"name": "李俊贤", "stage": "入党积极分子", "grade": "2024级", "political": "共青团员", "role": ""}, {"name": "杨帆", "stage": "入党积极分子", "grade": "2024级", "political": "共青团员", "role": ""}, {"name": "杨焱梨", "stage": "入党积极分子", "grade": "2023级", "political": "共青团员", "role": ""}, {"name": "吴梦菡", "stage": "入党积极分子", "grade": "2024级", "political": "共青团员", "role": ""}, {"name": "沙鲁露", "stage": "入党积极分子", "grade": "2023级", "political": "共青团员", "role": ""}, {"name": "张屹霏", "stage": "入党积极分子", "grade": "2023级", "political": "共青团员", "role": ""}, {"name": "张津维", "stage": "入党积极分子", "grade": "2024级", "political": "共青团员", "role": ""}, {"name": "张家豪", "stage": "入党积极分子", "grade": "2024级", "political": "共青团员", "role": ""}, {"name": "张睿涵", "stage": "入党积极分子", "grade": "2024级", "political": "共青团员", "role": ""}, {"name": "赵芳珍", "stage": "入党积极分子", "grade": "2024级", "political": "共青团员", "role": ""}, {"name": "郝嘉泽", "stage": "入党积极分子", "grade": "2024级", "political": "共青团员", "role": ""}, {"name": "晏明珠", "stage": "入党积极分子", "grade": "2023级", "political": "共青团员", "role": ""}, {"name": "殷爱梅", "stage": "入党积极分子", "grade": "2023级", "political": "共青团员", "role": ""}, {"name": "郭列鹏", "stage": "入党积极分子", "grade": "2024级", "political": "共青团员", "role": ""}, {"name": "郭敬博", "stage": "入党积极分子", "grade": "2023级", "political": "共青团员", "role": ""}, {"name": "唐潇怡", "stage": "入党积极分子", "grade": "2023级", "political": "共青团员", "role": ""}, {"name": "淮逸嘉", "stage": "入党积极分子", "grade": "2024级", "political": "共青团员", "role": ""}, {"name": "焦子航", "stage": "入党积极分子", "grade": "2023级", "political": "共青团员", "role": ""}, {"name": "刘昭琪", "stage": "入党积极分子", "grade": "2024级", "political": "共青团员", "role": ""}, {"name": "伍永骏", "stage": "入党积极分子", "grade": "2024级", "political": "共青团员", "role": ""}, {"name": "牛津美", "stage": "入党积极分子", "grade": "2024级", "political": "共青团员", "role": ""}, {"name": "陈美真", "stage": "入党积极分子", "grade": "2024级", "political": "共青团员", "role": ""}, {"name": "张祎璠", "stage": "入党积极分子", "grade": "2024级", "political": "共青团员", "role": ""}, {"name": "陈悦", "stage": "入党积极分子", "grade": "2024级", "political": "共青团员", "role": ""}, {"name": "李凯泽", "stage": "入党积极分子", "grade": "2024级", "political": "共青团员", "role": ""}, {"name": "王晶晶", "stage": "入党积极分子", "grade": "2024级", "political": "共青团员", "role": ""}, {"name": "郭心雨", "stage": "入党积极分子", "grade": "2024级", "political": "共青团员", "role": ""}, {"name": "张芸菲", "stage": "入党积极分子", "grade": "2024级", "political": "共青团员", "role": ""}, {"name": "程瑞欣", "stage": "入党积极分子", "grade": "2024级", "political": "共青团员", "role": ""}, {"name": "申郅贤", "stage": "入党积极分子", "grade": "2024级", "political": "共青团员", "role": ""}, {"name": "耿嘉莹", "stage": "入党积极分子", "grade": "2024级", "political": "共青团员", "role": ""}, {"name": "田晓露", "stage": "入党积极分子", "grade": "2024级", "political": "共青团员", "role": ""}, {"name": "汪淼淼", "stage": "入党积极分子", "grade": "2024级", "political": "共青团员", "role": ""}, {"name": "张姿玥", "stage": "入党积极分子", "grade": "2025级", "political": "共青团员", "role": ""}, {"name": "闫子莹", "stage": "入党积极分子", "grade": "2025级", "political": "共青团员", "role": ""}, {"name": "黄文帅", "stage": "入党积极分子", "grade": "2025级", "political": "共青团员", "role": ""}, {"name": "陈宇浩", "stage": "入党积极分子", "grade": "2025级", "political": "共青团员", "role": ""}, {"name": "刘意卓", "stage": "入党积极分子", "grade": "2025级", "political": "共青团员", "role": ""}, {"name": "咸若熙", "stage": "入党积极分子", "grade": "2025级", "political": "共青团员", "role": ""}, {"name": "徐子茗", "stage": "入党积极分子", "grade": "2025级", "political": "共青团员", "role": ""}, {"name": "杨萱萱", "stage": "入党积极分子", "grade": "2025级", "political": "共青团员", "role": ""}, {"name": "刘忆婕", "stage": "入党积极分子", "grade": "2025级", "political": "共青团员", "role": ""}, {"name": "王奕诺", "stage": "入党积极分子", "grade": "2025级", "political": "共青团员", "role": ""}, {"name": "穆雯婷", "stage": "入党积极分子", "grade": "2025级", "political": "共青团员", "role": ""}, {"name": "耿佳欣", "stage": "入党积极分子", "grade": "2025级", "political": "共青团员", "role": ""}, {"name": "马子路", "stage": "入党积极分子", "grade": "2025级", "political": "共青团员", "role": ""}, {"name": "余卓恩", "stage": "入党积极分子", "grade": "2025级", "political": "共青团员", "role": ""}, {"name": "王柯钇", "stage": "入党积极分子", "grade": "2025级", "political": "共青团员", "role": ""}, {"name": "高凡喻", "stage": "入党积极分子", "grade": "2025级", "political": "共青团员", "role": ""}, {"name": "胡锦怡", "stage": "入党积极分子", "grade": "2025级", "political": "共青团员", "role": ""}, {"name": "武智昆", "stage": "入党积极分子", "grade": "2025级", "political": "共青团员", "role": ""}, {"name": "李泰铭", "stage": "入党积极分子", "grade": "2025级", "political": "共青团员", "role": ""}, {"name": "张婷", "stage": "入党积极分子", "grade": "2025级", "political": "共青团员", "role": ""}, {"name": "王思恬", "stage": "入党积极分子", "grade": "2025级", "political": "共青团员", "role": ""}, {"name": "周抒涵", "stage": "入党积极分子", "grade": "2025级", "political": "共青团员", "role": ""}, {"name": "杨艾琳", "stage": "入党积极分子", "grade": "2025级", "political": "共青团员", "role": ""}, {"name": "王程豫", "stage": "入党积极分子", "grade": "2025级", "political": "共青团员", "role": ""}, {"name": "张又涵", "stage": "入党积极分子", "grade": "2025级", "political": "共青团员", "role": ""}, {"name": "陈烨翎", "stage": "入党积极分子", "grade": "2025级", "political": "共青团员", "role": ""}, {"name": "杜珂语", "stage": "入党积极分子", "grade": "2025级", "political": "共青团员", "role": ""}, {"name": "冯林涛", "stage": "入党积极分子", "grade": "2025级", "political": "共青团员", "role": ""}, {"name": "崔培颖", "stage": "入党积极分子", "grade": "2025级", "political": "共青团员", "role": ""}, {"name": "张雨珊", "stage": "入党积极分子", "grade": "2025级", "political": "共青团员", "role": ""}, {"name": "黄茹钰", "stage": "入党积极分子", "grade": "2025级", "political": "共青团员", "role": ""}, {"name": "张倚嫙", "stage": "入党积极分子", "grade": "2025级", "political": "共青团员", "role": ""}, {"name": "杨兰博", "stage": "入党积极分子", "grade": "2025级", "political": "共青团员", "role": ""}, {"name": "屈秉正", "stage": "入党积极分子", "grade": "2025级", "political": "共青团员", "role": ""}, {"name": "马嘉蔚", "stage": "入党积极分子", "grade": "2025级", "political": "共青团员", "role": ""}, {"name": "张梅含", "stage": "入党积极分子", "grade": "2025级", "political": "共青团员", "role": ""}, {"name": "张骞", "stage": "入党积极分子", "grade": "2025级", "political": "共青团员", "role": ""}];
+window.__ANONYMOUS__ = false;
+let MEMBERS = JSON.parse(JSON.stringify(MEMBERS_BASE)); // 可变副本，支持阶段更新
+let activities = [];
+let records = {};
+let currentMode = 'normal';
+let currentStage = '';
+const LS_KEY = 'partyActivityScore_v3';
+const LS_STAGE_KEY = 'partyMemberStages_v1';
+
+function loadFromStorage() {
+  try {
+    const raw = localStorage.getItem(LS_KEY);
+    if (raw) { const d = JSON.parse(raw); activities = d.activities||[]; records = d.records||{}; }
+  } catch(e) {}
+}
+function saveToStorage() {
+  localStorage.setItem(LS_KEY, JSON.stringify({activities, records}));
+  // 同时同步到Supabase（异步，不阻塞）
+  if (SUPABASE_URL && !SUPABASE_URL.startsWith('__')) {
+    supabaseSyncData().catch(()=>{});
+  }
+}
+// 同步数据到Supabase（保存全部表）
+async function supabaseSyncData() {
+  if (!SUPABASE_URL || SUPABASE_URL.startsWith('__')) return;
+  // 保存activities
+  const actData = activities.map(a => ({id:a.id, name:a.name, type:a.type, date:a.date||'', multiplier:a.multiplier||1}));
+  await supabaseFetch('activities', 'DELETE', null);
+  for (const a of actData) await supabaseFetch('activities', 'POST', a);
+  // 保存records
+  await supabaseFetch('records', 'DELETE', null);
+  for (const [k, v] of Object.entries(records)) await supabaseFetch('records', 'POST', {key:k, value:v});
+  // 保存members
+  await supabaseFetch('members', 'DELETE', null);
+  for (const m of MEMBERS) await supabaseFetch('members', 'POST', {name:m.name, stage:m.stage, grade:m.grade||'', political:m.political||'', role:m.role||''});
+}
+
+// ===== Supabase配置（需用户填入自己的Supabase信息）=====
+const SUPABASE_URL = 'https://dijkaivngmpcizbxpnpu.supabase.co';
+const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRpamthaXZuZ21wY2l6YnhwbnB1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYyMTcwNDEsImV4cCI6MjExMTc5MzA0MX0.ja7BvfowEpkPdvaakAm42sYluPujFcFJDZxnnHkAOHs';
+async function supabaseFetch(table, method, data) {
+  if (!SUPABASE_URL || SUPABASE_URL.startsWith('__')) return null;
+  const opts = { method, headers: { 'Content-Type':'application/json', 'apikey':SUPABASE_KEY, 'Authorization':'Bearer '+SUPABASE_KEY } };
+  if (data && method !== 'GET') opts.body = JSON.stringify(data);
+  try {
+    const resp = await fetch(SUPABASE_URL+'/rest/v1/'+table, opts);
+    if (!resp.ok) return null;
+    return await resp.json();
+  } catch(e) { return null; }
+}
+async function supabaseSync() {
+  if (!SUPABASE_URL || SUPABASE_URL.startsWith('__')) return;
+  const [acts, recs, mems, fbs] = await Promise.all([
+    supabaseFetch('activities','GET'),
+    supabaseFetch('records','GET'),
+    supabaseFetch('members','GET'),
+    supabaseFetch('feedback','GET')
+  ]);
+  if (acts) activities = acts;
+  if (recs) records = Object.fromEntries(recs.map(r=>[r.key,r.value]));
+  if (mems && mems.length) MEMBERS = mems;
+  if (fbs) feedbacks = fbs;
+}
+async function supabasePush(table, data) {
+  if (!SUPABASE_URL || SUPABASE_URL.startsWith('__')) return;
+  await supabaseFetch(table, 'POST', data);
+}
+
+// ===== 登录与权限系统 =====
+let currentUser = null; // {role, name}
+const ADMIN_PASSWORD = 'admin123';
+const VISITOR_PASSWORD = 'visitor123';
+
+function selectRole(role) {
+  document.querySelectorAll('.role-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('role' + role.charAt(0).toUpperCase() + role.slice(1)).classList.add('active');
+  document.getElementById('adminFields').style.display = role==='admin' ? 'block' : 'none';
+  document.getElementById('visitorFields').style.display = role==='visitor' ? 'block' : 'none';
+}
+
+function doLogin() {
+  const role = document.querySelector('.role-btn.active');
+  if (!role) { alert('请先选择身份'); return; }
+  const r = role.id === 'roleAdmin' ? 'admin' : 'visitor';
+  if (r === 'admin') {
+    const pwd = document.getElementById('adminPwd').value;
+    if (pwd !== ADMIN_PASSWORD) { alert('管理方密码错误'); return; }
+    currentUser = { role:'admin', name:'管理员' };
+  } else {
+    const name = document.getElementById('visitorName').value.trim();
+    const pwd = document.getElementById('visitorPwd').value;
+    if (!name) { alert('请输入访问方名称'); return; }
+    if (pwd !== VISITOR_PASSWORD) { alert('访问方密码错误'); return; }
+    currentUser = { role:'visitor', name:name };
+  }
+  localStorage.setItem('partyUser', JSON.stringify(currentUser));
+  document.getElementById('loginScreen').style.display = 'none';
+  if (currentUser.role === 'visitor') applyWatermark(currentUser.name);
+  initSystem();
+}
+
+function isAdmin() { return currentUser && currentUser.role === 'admin'; }
+function applyWatermark(name) {
+  let wm = document.getElementById('watermark');
+  if (!wm) {
+    wm = document.createElement('div');
+    wm.id = 'watermark';
+    document.body.appendChild(wm);
+  }
+  wm.innerHTML = '';
+  const text = '访问方：' + name + '  -  禁止截图外传';
+  for (let i=0; i<15; i++) {
+    const s = document.createElement('span');
+    s.textContent = text;
+    s.style.left = (Math.random()*80) + '%';
+    s.style.top = (Math.random()*100) + '%';
+    wm.appendChild(s);
+  }
+}
+
+// ===== 访问方反馈功能 =====
+let feedbacks = [];
+function submitFeedback(memberName, actName, val, note) {
+  if (!currentUser || currentUser.role !== 'visitor') { alert('仅访问方可提交反馈'); return; }
+  const fb = {
+    id: Date.now(),
+    name: currentUser.name,
+    member: memberName,
+    activity: actName,
+    value: val,
+    note: note || '',
+    time: new Date().toLocaleString('zh-CN'),
+    status: '待处理'
+  };
+  feedbacks.unshift(fb);
+  supabasePush('feedback', fb);
+  renderFeedback();
+  alert('反馈已提交，管理方可查看处理');
+}
+
+function renderFeedback() {
+  const el = document.getElementById('feedbackList');
+  if (!el) return;
+  if (!feedbacks.length) { el.innerHTML = '<div class="empty">暂无反馈</div>'; return; }
+  el.innerHTML = feedbacks.map(fb =>
+    '<div class="feedback-item">'+
+    '<span class="fb-name">'+fb.name+'</span> 反馈 '+
+    fb.member+' 在「'+fb.activity+'」加分 '+fb.value+
+    (fb.note?' <span style="color:#666;">备注：'+fb.note+'</span>':'')+
+    ' <span class="fb-time">'+fb.time+'</span>'+
+    (isAdmin() ? ' <button class="btn-sm" onclick="processFeedback('+fb.id+')">处理</button>' : '')+
+    '</div>'
+  ).join('');
+}
+
+function processFeedback(id) {
+  if (!isAdmin()) return;
+  const fb = feedbacks.find(f => f.id === id);
+  if (!fb) return;
+  if (confirm('确认将「'+fb.member+'」在「'+fb.activity+'」的加分设为 '+fb.value+'？')) {
+    const act = activities.find(a => a.name === fb.activity);
+    if (act) {
+      const key = fb.member + '_' + act.id;
+      records[key] = parseFloat(fb.value);
+      saveToStorage();
+      supabasePush('records', { key:key, value:parseFloat(fb.value) });
+      fb.status = '已处理';
+      renderFeedback();
+      renderTable();
+      alert('加分已更新');
+    }
+  }
+}
+
+// ===== 阶段变更持久化 =====
+function loadMemberStages() {
+  try {
+    // 优先加载完整的成员名单
+    const membersRaw = localStorage.getItem('partyMembers_v2');
+    if (membersRaw) {
+      const saved = JSON.parse(membersRaw);
+      if (Array.isArray(saved) && saved.length) {
+        MEMBERS = saved;
+        return;
+      }
+    }
+    // 否则加载阶段变更
+    const raw = localStorage.getItem(LS_STAGE_KEY);
+    if (raw) {
+      const stageMap = JSON.parse(raw);
+      MEMBERS.forEach(m => { if (stageMap[m.name]) m.stage = stageMap[m.name]; });
+    }
+  } catch(e) {}
+}
+function saveMemberStages() {
+  const stageMap = {};
+  MEMBERS.forEach(m => { stageMap[m.name] = m.stage; });
+  localStorage.setItem(LS_STAGE_KEY, JSON.stringify(stageMap));
+  // 同时同步成员到Supabase
+  if (SUPABASE_URL && !SUPABASE_URL.startsWith('__')) {
+    supabaseSyncData().catch(()=>{});
+  }
+}
+
+// ===== 添加活动 =====
+function addActivity(type) {
+  if (!isAdmin()) { alert('仅管理方可添加活动'); return; }
+  const id = type === 'important' ? 'impActName' : 'normActName';
+  const dateId = type === 'important' ? 'impActDate' : 'normActDate';
+  const name = document.getElementById(id).value.trim();
+  if (!name) { alert('请输入活动名称'); return; }
+  if (activities.some(a => a.name === name)) { alert('活动已存在'); return; }
+  const dateVal = document.getElementById(dateId).value;
+  const today = new Date().toISOString().slice(0, 10);
+  activities.push({ id: 'a'+Date.now(), name, type, date: dateVal || today, multiplier: type==='important'?1:0.5 });
+  document.getElementById(id).value = '';
+  document.getElementById(dateId).value = '';
+  renderActivities(); renderTable(); saveToStorage();
+}
+function removeActivity(id) {
+  if (!isAdmin()) { alert('仅管理方可删除活动'); return; }
+  const act = activities.find(a => a.id === id);
+  if (!act) return;
+  if (!confirm('确认删除活动「'+act.name+'」？相关记录将清除。')) return;
+  activities = activities.filter(a => a.id !== id);
+  Object.keys(records).forEach(k => { if (k.endsWith('_'+id)) delete records[k]; });
+  renderActivities(); renderTable(); saveToStorage();
+}
+
+// ===== 批量清除 =====
+function getCheckedActs() {
+  return activities.filter(a => {
+    const cb = document.querySelector('input[type="checkbox"][data-actid="'+a.id+'"]');
+    return cb && cb.checked;
+  });
+}
+function clearAllActivities() {
+  if (!activities.length) { alert('当前没有活动'); return; }
+  if (!confirm('确认清除全部 '+activities.length+' 个活动？所有加分记录将一并清除，此操作不可撤销。')) return;
+  activities = [];
+  records = {};
+  renderActivities(); renderTable(); saveToStorage();
+  alert('已清除全部活动');
+}
+function clearCheckedActivities() {
+  const checked = getCheckedActs();
+  if (!checked.length) { alert('请先勾选要清除的活动'); return; }
+  if (!confirm('确认清除已勾选的 '+checked.length+' 个活动？相关加分记录将一并清除。')) return;
+  const idsToRemove = checked.map(a => a.id);
+  activities = activities.filter(a => !idsToRemove.includes(a.id));
+  Object.keys(records).forEach(k => {
+    idsToRemove.forEach(id => { if (k.endsWith('_'+id)) delete records[k]; });
+  });
+  renderActivities(); renderTable(); saveToStorage();
+  alert('已清除 '+checked.length+' 个勾选活动');
+}
+function toggleCheckAll(checked) {
+  document.querySelectorAll('input[type="checkbox"][data-actid]').forEach(cb => { cb.checked = checked; });
+  updateBatchBar();
+}
+function updateBatchBar() {
+  const total = activities.length;
+  const checked = getCheckedActs().length;
+  const bar = document.getElementById('batchBar');
+  const legend = document.getElementById('legend');
+  if (total > 0) {
+    bar.style.display = 'flex';
+    legend.style.display = 'none';
+    document.getElementById('batchInfo').textContent = '已勾选 '+checked+' / '+total+' 个活动';
+    // 更新勾选状态样式
+    document.querySelectorAll('.activity-item').forEach(item => {
+      const cb = item.querySelector('input[type="checkbox"]');
+      item.classList.toggle('checked', cb && cb.checked);
+    });
+  } else {
+    bar.style.display = 'none';
+    legend.style.display = 'flex';
+  }
+}
+function renderActivities() {
+  const el = document.getElementById('activityList');
+  if (!activities.length) { el.innerHTML = '<span style="color:#999">暂无活动</span>'; updateBatchBar(); document.getElementById('statAct2').textContent = 0; return; }
+  const typeText = { important:'重要活动', normal:'普通活动' };
+  el.innerHTML = activities.map(a =>
+    '<span class="activity-item"><input type="checkbox" data-actid="'+a.id+'" onchange="updateBatchBar()">'+
+    '<span class="type type-'+a.type+'">'+typeText[a.type]+'</span>'+
+    a.name +
+    (a.date ? '<span class="act-date">'+a.date+'</span>' : '') +
+    '<label class="act-multiplier" title="评优倍数">倍'+
+    '<input type="number" step="0.1" min="0" value="'+(a.multiplier!==undefined?a.multiplier:(a.type==='important'?1:0.5))+'" style="width:42px;padding:1px 3px;font-size:11px;border:1px solid #d9d9d9;border-radius:3px;" onchange="setActivityMultiplier(\''+a.id+'\', this.value)">'+
+    '</label>'+
+    '<button class="btn-danger" onclick="removeActivity(\''+a.id+'\')">删除</button></span>'
+  ).join('');
+  document.getElementById('statAct2').textContent = activities.length;
+  updateBatchBar();
+}
+
+// ===== 设置活动倍数 =====
+function setActivityMultiplier(id, val) {
+  const act = activities.find(a => a.id === id);
+  if (!act) return;
+  const n = parseFloat(val);
+  act.multiplier = isNaN(n) || n < 0 ? (act.type === 'important' ? 1 : 0.5) : n;
+  saveToStorage();
+  renderTable();
+}
+
+// ===== 人员管理：修改发展阶段 =====
+let memberSearchKw = '';
+let memberStageFilter = '';
+
+function renderMemberTable() {
+  const kw = memberSearchKw.trim().toLowerCase();
+  const list = MEMBERS.filter(m => {
+    if (memberStageFilter && m.stage !== memberStageFilter) return false;
+    if (kw && !m.name.toLowerCase().includes(kw)) return false;
+    return true;
+  });
+  const table = document.getElementById('memberTable');
+  if (!list.length) { table.innerHTML = '<tr><td class="empty">无符合条件的成员</td></tr>'; return; }
+  let head = '<thead><tr><th style="text-align:left">姓名</th><th>当前阶段</th><th>年级</th><th>政治面貌</th><th>职务</th></tr></thead>';
+  let body = '<tbody>';
+  list.forEach(m => {
+    body += '<tr><td class="name-cell">'+m.name+'</td>'+
+      '<td class="stage-select-cell"><select onchange="setMemberStage(\''+m.name+'\', this.value)">'+
+      '<option value="党员"'+(m.stage==='党员'?' selected':'')+'>党员</option>'+
+      '<option value="发展对象"'+(m.stage==='发展对象'?' selected':'')+'>发展对象</option>'+
+      '<option value="入党积极分子"'+(m.stage==='入党积极分子'?' selected':'')+'>入党积极分子</option>'+
+      '</select></td>'+
+      '<td>'+(m.grade||'')+'</td><td>'+(m.political||'')+'</td><td>'+(m.role||'—')+'</td></tr>';
+  });
+  body += '</tbody>';
+  table.innerHTML = head + body;
+}
+
+function setMemberStage(name, newStage) {
+  if (!isAdmin()) { alert('仅管理方可修改成员阶段'); return; }
+  const m = MEMBERS.find(mm => mm.name === name);
+  if (!m || m.stage === newStage) return;
+  m.stage = newStage;
+  saveMemberStages();
+  renderMemberTable();
+  renderStats();
+  renderTable();
+}
+
+// ===== 从WPS链接同步：尝试调用WPS API获取文件列表 =====
+async function syncFromWPS() {
+  const linkInput = document.getElementById('wpsLinkInput');
+  const link = linkInput.value.trim();
+  if (!link) { alert('请先粘贴WPS文件夹链接'); return; }
+
+  // 提取folder_id（如 caMjQt8i75O0）
+  let folderId = link;
+    const idMatch = link.match(/fl\/([A-Za-z0-9]+)/) || link.match(/folder\/([A-Za-z0-9]+)/);
+  if (idMatch) folderId = idMatch[1];
+
+  alert('正在尝试从WPS获取最新名单...\n（需要浏览器已登录WPS）');
+
+  try {
+    // 获取文件列表
+    const listUrl = `https://365.kdocs.cn/3rd/drive/api/v5/files/share_folder_link/${folderId}/folders/${folderId}/list?offset=0&count=30&with_acl=true`;
+    const resp = await fetch(listUrl, { credentials: 'include' });
+    if (!resp.ok) throw new Error('WPS接口返回 '+resp.status);
+    const data = await resp.json();
+    if (data.result !== 'ok' || !data.files || !data.files.length) throw new Error('未找到文件');
+
+    // 收集3个阶段的文件
+    const stageFiles = {};
+    data.files.forEach(f => {
+      const fname = f.fname || '';
+      if (fname.includes('党员')) stageFiles['党员'] = { lid: f.link_id, fid: String(f.id), fname };
+      else if (fname.includes('发展对象')) stageFiles['发展对象'] = { lid: f.link_id, fid: String(f.id), fname };
+      else if (fname.includes('积极分子')) stageFiles['入党积极分子'] = { lid: f.link_id, fid: String(f.id), fname };
+    });
+
+    // 下载每个文件并解析
+    const allMemberData = {}; // stage -> [{name, grade, political}]
+    for (const [stage, fileInfo] of Object.entries(stageFiles)) {
+      // 获取下载URL
+      const dlResp = await fetch(`https://365.kdocs.cn/api/v3/office/file/${fileInfo.lid}/download`, { credentials: 'include' });
+      const dlData = await dlResp.json();
+      const dlUrl = dlData.download_url;
+      if (!dlUrl) { allMemberData[stage] = []; continue; }
+      // 下载文件
+      const fileResp = await fetch(dlUrl);
+      const blob = await fileResp.blob();
+      const file = new File([blob], fileInfo.fname);
+      // 解析
+      const rawRows = await parseFile(file);
+      if (rawRows.error) { allMemberData[stage] = []; continue; }
+      // 动态找姓名列
+      const members = parseWPSFile(rawRows, stage);
+      allMemberData[stage] = members;
+    }
+
+    // 应用同步
+    applyMemberSync(allMemberData);
+  } catch(err) {
+    alert('WPS直接同步失败：'+err.message+'\n\n由于浏览器安全策略(CORS)限制，平台无法直接访问WPS接口。\n请按以下步骤操作：\n1. 在浏览器中打开WPS文件夹链接\n2. 下载3个Excel文件（党员、发展对象、入党积极分子）\n3. 在本页面上传这3个文件，即可自动同步更新人员名单');
+  }
+}
+
+// ===== 解析WPS格式的Excel文件，提取姓名+年级+政治面貌 =====
+function parseWPSFile(rawRows, stage) {
+  let headerRowIdx = -1;
+  for (let i = 0; i < rawRows.length; i++) {
+    const row = rawRows[i];
+    if (row && row.some(c => /姓名|名字/.test(String(c||'')))) { headerRowIdx = i; break; }
+  }
+  if (headerRowIdx < 0) return [];
+  const headerRow = rawRows[headerRowIdx];
+
+  // 找各列索引
+  let nameCol = -1, gradeCol = -1, politicalCol = -1;
+  headerRow.forEach((cell, i) => {
+    const v = String(cell||'').trim();
+    if (/姓名|名字/.test(v)) nameCol = i;
+    else if (/年级/.test(v)) gradeCol = i;
+    else if (/政治面貌/.test(v)) politicalCol = i;
+  });
+  if (nameCol < 0) return [];
+
+  const members = [];
+  for (let r = headerRowIdx + 1; r < rawRows.length; r++) {
+    const row = rawRows[r];
+    if (!row || !row.length) continue;
+    const name = String(row[nameCol]||'').trim();
+    // 过滤空行、纯数字分界线（如"22""23"）、纯符号
+    if (!name) continue;
+    if (/^\d+$/.test(name)) continue;
+    if (!/[\u4e00-\u9fa5a-zA-Z·]/.test(name)) continue; // 必须包含中文或字母
+    const grade = gradeCol >= 0 ? String(row[gradeCol]||'').trim() : '';
+    const political = politicalCol >= 0 ? String(row[politicalCol]||'').trim() : '';
+    members.push({ name, grade, political, stage });
+  }
+  return members;
+}
+
+// ===== 从上传的多个文件同步更新完整人员名单 =====
+async function syncFromFiles(e) {
+  if (!isAdmin()) { alert('仅管理方可上传同步人员名单'); e.target.value=''; return; }
+  const files = Array.from(e.target.files);
+  if (!files.length) return;
+  try {
+    // 按文件名检测阶段，逐个解析
+    const allMemberData = {}; // stage -> [{name, grade, political}]
+    for (const file of files) {
+      const fname = file.name;
+      let stage = null;
+      if (fname.includes('党员')) stage = '党员';
+      else if (fname.includes('发展对象')) stage = '发展对象';
+      else if (fname.includes('积极分子')) stage = '入党积极分子';
+      if (!stage) {
+        // 无法从文件名判断阶段，跳过
+        continue;
+      }
+      const ext = fname.split('.').pop().toLowerCase();
+      if ((ext === 'xlsx' || ext === 'xls') && typeof XLSX === 'undefined' && typeof ExcelJS === 'undefined') {
+        alert('Excel解析库未加载，请检查网络后刷新页面重试');
+        e.target.value = '';
+        return;
+      }
+      const rawRows = await parseFile(file);
+      if (rawRows.error) { console.error(`文件${fname}解析失败:`, rawRows.error); continue; }
+      const members = parseWPSFile(rawRows, stage);
+      if (!allMemberData[stage]) allMemberData[stage] = [];
+      allMemberData[stage].push(...members);
+    }
+
+    // 去重
+    for (const stage of Object.keys(allMemberData)) {
+      const seen = new Set();
+      allMemberData[stage] = allMemberData[stage].filter(m => {
+        const key = normName(m.name);
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+    }
+
+    if (!Object.keys(allMemberData).length || !Object.values(allMemberData).some(v => v.length)) {
+      alert('未识别到有效的人员名单文件，请确保文件名包含"党员"、"发展对象"或"积极分子"');
+      e.target.value = '';
+      return;
+    }
+
+    applyMemberSync(allMemberData, true);  // mergeOnly=true：只添加新成员，不移除已有人员
+  } catch(err) {
+    alert('同步失败：'+err.message);
+    e.target.value = '';
+  }
+}
+
+// ===== 应用人员同步：默认新增/移除/更新；mergeOnly模式只添加+更新阶段，不移除 =====
+function applyMemberSync(memberData, mergeOnly = false) {
+  if (!isAdmin()) { alert('仅管理方可同步人员名单'); return; }
+  const newMembersMap = {}; // norm_name -> member
+  let totalAdded = 0, totalRemoved = 0, totalUpdated = 0;
+
+  // ===== 同步前：备份所有现有成员的分数记录 =====
+  const recordsBackup = {};
+  Object.keys(records).forEach(k => { recordsBackup[k] = records[k]; });
+
+  // 构建最新成员映射
+  for (const [stage, members] of Object.entries(memberData)) {
+    members.forEach(m => {
+      const key = normName(m.name);
+      if (newMembersMap[key]) {
+        // 已存在，保留先出现的阶段
+        return;
+      }
+      newMembersMap[key] = {
+        name: m.name,
+        stage: stage,
+        grade: m.grade || '',
+        political: m.political || '',
+        role: ''
+      };
+    });
+  }
+
+  // 对比更新
+  const oldMembersMap = {};
+  MEMBERS.forEach(m => { oldMembersMap[normName(m.name)] = m; });
+
+  // 收集被移除成员的姓名（保留其分数记录，不删除）
+  const removedMemberNames = [];
+
+  // 记录新加入的成员姓名（用于自动补加活动分数）
+  const newMemberNames = [];
+
+  // 新增和阶段变更
+  for (const [key, newM] of Object.entries(newMembersMap)) {
+    const oldM = oldMembersMap[key];
+    if (!oldM) {
+      // 新成员
+      MEMBERS.push({ ...newM });
+      totalAdded++;
+      newMemberNames.push(newM.name);
+    } else {
+      // 已有成员：更新阶段和信息（mergeOnly模式也更新阶段）
+      if (oldM.stage !== newM.stage) {
+        oldM.stage = newM.stage;
+        totalUpdated++;
+      }
+      if (newM.grade && !oldM.grade) oldM.grade = newM.grade;
+      if (newM.political && !oldM.political) oldM.political = newM.political;
+    }
+  }
+
+  // 移除毕业成员（仅在非mergeOnly模式下）
+  if (!mergeOnly) {
+    MEMBERS = MEMBERS.filter(m => {
+      const key = normName(m.name);
+      if (!newMembersMap[key]) {
+        totalRemoved++;
+        removedMemberNames.push(m.name);
+        return false;
+      }
+      return true;
+    });
+  }
+
+  // ===== 同步后：确保仍在名单中的成员分数记录完整保留 =====
+  // 仅恢复仍在名单中成员的记录（移除成员的记录保留在备份中，不删除不显示）
+  const survivingNames = new Set(MEMBERS.map(m => normName(m.name)));
+  // 先清空records，再从备份中恢复仍在名单成员的记录
+  records = {};
+  Object.keys(recordsBackup).forEach(k => {
+    // k 格式: 姓名_活动ID，取姓名部分
+    const underscoreIdx = k.lastIndexOf('_');
+    const memberName = k.substring(0, underscoreIdx);
+    if (survivingNames.has(normName(memberName))) {
+      records[k] = recordsBackup[k];
+    }
+  });
+
+  // ===== 新成员自动补加所有已有活动的加分（在恢复后执行，避免被覆盖）=====
+  let autoScoreCount = 0;
+  if (newMemberNames.length && activities.length) {
+    newMemberNames.forEach(name => {
+      activities.forEach(a => {
+        const key = name + '_' + a.id;
+        if (records[key] === undefined) {
+          records[key] = 1;  // 默认补加1分
+          autoScoreCount++;
+        }
+      });
+    });
+  }
+  // 被移除成员的记录保留在 localStorage 备份中，不显示但可恢复
+  if (removedMemberNames.length) {
+    const removedRecords = {};
+    Object.keys(recordsBackup).forEach(k => {
+      const underscoreIdx = k.lastIndexOf('_');
+      const memberName = k.substring(0, underscoreIdx);
+      if (removedMemberNames.some(n => normName(n) === normName(memberName))) {
+        removedRecords[k] = recordsBackup[k];
+      }
+    });
+    if (Object.keys(removedRecords).length) {
+      localStorage.setItem('removedMemberRecords_v1', JSON.stringify(removedRecords));
+    }
+  }
+
+  // 保存阶段变更
+  saveMemberStages();
+  // 同时保存完整的成员名单到localStorage
+  const memberSaveKey = 'partyMembers_v2';
+  localStorage.setItem(memberSaveKey, JSON.stringify(MEMBERS));
+
+  renderMemberTable();
+  renderStats();
+  renderTable();
+
+  const stages = Object.entries(memberData).map(([s, m]) => s+':'+m.length+'人').join('，');
+  if (mergeOnly) {
+    alert('人员名单更新完成！\n\n' +
+      '当前总人数：' + MEMBERS.length + '人\n' +
+      '新增成员：' + totalAdded + '人\n' +
+      '阶段变更：' + totalUpdated + '人\n' +
+      (autoScoreCount ? ('新成员自动补加活动加分：' + autoScoreCount + '条\n') : '') +
+      '已有成员保持不变，未移除任何人员\n' +
+      '已有成员的活动分数已完整保留');
+  } else {
+    alert('人员名单同步完成！\n\n' +
+      '最新名单：' + MEMBERS.length + '人（' + stages + '）\n' +
+      '新增成员：' + totalAdded + '人\n' +
+      '移除成员：' + totalRemoved + '人\n' +
+      '阶段变更：' + totalUpdated + '人\n' +
+      '已有成员的活动分数已完整保留');
+  }
+}
+
+// ===== 人员搜索和筛选事件绑定 =====
+function setMemberStageFilter(stage) {
+  memberStageFilter = stage;
+  document.querySelectorAll('.filter-info .stage-btn').forEach(b => {
+    b.classList.toggle('active', b.textContent.trim() === (stage===''?'全部':stage));
+  });
+  renderMemberTable();
+}
+
+// ===== 姓名匹配辅助函数 =====
+function normName(s) {
+  // 去除所有空白，全角转半角，统一大写，去常见修饰词
+  return String(s).replace(/\s/g,'').replace(/[！-～]/g, c => String.fromCharCode(c.charCodeAt(0)-0xFEE0))
+    .replace(/　/g,'').toUpperCase();
+}
+function findMember(rawName) {
+  const n = normName(rawName);
+  if (!n) return null;
+  // 1) 完全匹配（规范化后）
+  let m = MEMBERS.find(mm => normName(mm.name) === n);
+  if (m) return m;
+  // 2) 模糊匹配：去掉"同志""（副）"等后缀后比较
+  const clean = n.replace(/(同志|书记|副书记|部长|组长|副组长|委员|团支书|班长)$/g,'');
+  m = MEMBERS.find(mm => {
+    const mmn = normName(mm.name).replace(/(同志|书记|副书记|部长|组长|副组长|委员|团支书|班长)$/g,'');
+    return mmn === clean;
+  });
+  if (m) return m;
+  // 3) 去括号后比较（处理"张三（组长）"这类）
+  m = MEMBERS.find(mm => normName(mm.name).replace(/[（(].*?[）)]/g,'') === n.replace(/[（(].*?[）)]/g,''));
+  if (m) return m;
+  return null;
+}
+
+// ===== 分值模式解析：只提取"总加分/总分"列，子项列不导入 =====
+function parseScoreMode(rawRows) {
+  // 找表头行（包含"姓名"的行）
+  let headerRowIdx = -1;
+  for (let i = 0; i < rawRows.length; i++) {
+    const row = rawRows[i];
+    if (row && row.some(c => /姓名|名字/.test(String(c||'')))) { headerRowIdx = i; break; }
+  }
+  if (headerRowIdx < 0) return null;
+  const headerRow = rawRows[headerRowIdx];
+
+  const nameCols = [];      // 姓名列索引
+  const totalCols = [];     // {col, name, nameCol} 总加分列及其左侧最近的姓名列
+
+  headerRow.forEach((cell, i) => {
+    const v = String(cell||'').trim();
+    if (!v) return;
+    if (/姓名|名字/.test(v)) {
+      nameCols.push(i);
+    } else if (/总加分|总分/.test(v)) {
+      // 只识别总加分/总分列，去掉后缀作为活动名
+      const actName = v.replace(/总加分|总分/g, '').trim();
+      // 找左侧最近的姓名列
+      let nearest = -1;
+      for (let j = i-1; j >= 0; j--) { if (nameCols.includes(j)) { nearest = j; break; } }
+      totalCols.push({ col: i, name: actName, nameCol: nearest });
+    }
+  });
+
+  if (!totalCols.length) return null;
+
+  // 解析数据行
+  const results = [];
+  for (let r = headerRowIdx + 1; r < rawRows.length; r++) {
+    const row = rawRows[r];
+    if (!row || !row.length) continue;
+    totalCols.forEach(tc => {
+      if (tc.nameCol < 0) return;
+      const rawName = String(row[tc.nameCol]||'').trim();
+      const score = parseFloat(row[tc.col]);
+      if (!rawName || isNaN(score)) return;
+      results.push({ actName: tc.name, name: rawName, score });
+    });
+  }
+  return { results, scoreColNames: totalCols.map(s => s.name) };
+}
+
+// ===== 上传解析：自动识别「名单模式」或「分值模式」=====
+async function handleUpload(e, type) {
+  if (!isAdmin()) { alert('仅管理方可上传活动文件'); e.target.value=''; return; }
+  const file = e.target.files[0];
+  if (!file) return;
+  const resultEl = document.getElementById(type + 'UploadResult');
+  resultEl.innerHTML = '<div class="success-msg">正在解析文件...</div>';
+  const ext = file.name.split('.').pop().toLowerCase();
+  try {
+    // 检查解析库是否已加载
+    if ((ext === 'xlsx' || ext === 'xls') && typeof XLSX === 'undefined' && typeof ExcelJS === 'undefined') { resultEl.innerHTML = '<div class="error-msg">Excel解析库未加载（网络问题），请检查网络后刷新页面重试</div>'; e.target.value=''; return; }
+    if (ext === 'docx' && typeof mammoth === 'undefined') { resultEl.innerHTML = '<div class="error-msg">Word解析库未加载（网络问题），请检查网络后刷新页面重试</div>'; e.target.value=''; return; }
+    if (ext === 'pdf' && typeof pdfjsLib === 'undefined') { resultEl.innerHTML = '<div class="error-msg">PDF解析库未加载（网络问题），请检查网络后刷新页面重试</div>'; e.target.value=''; return; }
+
+    const inputId = type === 'important' ? 'impActName' : 'normActName';
+    const actNameFromInput = document.getElementById(inputId).value.trim();
+
+    const rawRows = await parseFile(file);
+    if (rawRows.error) { resultEl.innerHTML = '<div class="error-msg">解析失败：'+rawRows.error+'</div>'; return; }
+
+    // ===== 判断模式：输入框填了活动名 → 名单模式；没填 → 尝试分值模式 =====
+    if (!actNameFromInput) {
+      // 尝试分值模式
+      const scoreData = parseScoreMode(rawRows);
+      if (scoreData && scoreData.results.length) {
+        // ===== 分值模式：创建多个活动列，填入实际分值 =====
+        const actNameSet = new Set(scoreData.scoreColNames);
+        let addedActs = 0;
+        const actMap = {}; // actName -> activity object
+        actNameSet.forEach(aname => {
+          let act = activities.find(a => a.name === aname);
+          if (!act) {
+            act = { id:'a'+Date.now()+'_'+Math.random().toString(36).slice(2,6), name:aname, type, date: new Date().toISOString().slice(0,10), multiplier: type==='important'?1:0.5 };
+            activities.push(act);
+            addedActs++;
+          }
+          actMap[aname] = act;
+        });
+
+        let addedRecs = 0, overwritten = 0;
+        const unmatched = [];
+        const matchedNames = new Set();
+        scoreData.results.forEach(p => {
+          const m = findMember(p.name);
+          if (m) {
+            const act = actMap[p.actName];
+            if (act) {
+              const key = m.name + '_' + act.id;
+              if (records[key] !== undefined && records[key] !== p.score) {
+                records[key] = p.score; overwritten++;
+              } else if (records[key] === undefined) {
+                records[key] = p.score; addedRecs++;
+              }
+              matchedNames.add(m.name);
+            }
+          } else {
+            unmatched.push(p.name);
+          }
+        });
+
+        saveToStorage();
+        renderActivities();
+        renderTable();
+        const msg = '上传成功【分值模式】！新建活动列 '+addedActs+' 个，加分记录 '+addedRecs+' 条'+(overwritten?'，更新已有记录 '+overwritten+' 条':'')+'（匹配 '+matchedNames.size+' 人）';
+        let detail = '<div class="success-msg">'+msg+'</div>';
+        if (unmatched.length) {
+          const uniqUnmatched = [...new Set(unmatched)];
+          detail += '<div class="error-msg">以下'+uniqUnmatched.length+'人未在支部名单中，未加分：<br>'+uniqUnmatched.slice(0,30).join('、')+(uniqUnmatched.length>30?' 等':'')+'</div>';
+        }
+        let previewHtml = '<details style="margin-top:8px;font-size:12px;"><summary style="cursor:pointer;color:#1890ff;">查看识别的活动列：'+scoreData.scoreColNames.join('、')+'</summary></details>';
+        resultEl.innerHTML = detail + previewHtml;
+        e.target.value = '';
+        return;
+      }
+    }
+
+    // ===== 名单模式（原逻辑）：输入框有活动名，或分值模式未识别到 =====
+    let actName = actNameFromInput || file.name.replace(/\.[^.]+$/, '');
+    if (!actName) { resultEl.innerHTML = '<div class="error-msg">无法确定活动名称，请在输入框中填写活动名称后重新上传</div>'; e.target.value=''; return; }
+
+    // 从文件中提取所有疑似人名，与名单比对
+    const matched = [];
+    const unmatched = [];
+    const headerKeywords = /^(活动|名称|姓名|人员|参与|成员|名单|编号|序号|活动名称|备注|说明|日期|时间|地点|班级|电话号码|学号|专业|学院|年级)/;
+
+    rawRows.forEach(row => {
+      if (!row || !row.length) return;
+      const cells = row.map(c => String(c||'').trim()).filter(c => c);
+      if (!cells.length) return;
+      if (cells.some(c => headerKeywords.test(c)) && !cells.some(c => findMember(c))) return;
+      cells.forEach(c => {
+        const m = findMember(c);
+        if (m) { if (!matched.includes(m.name)) matched.push(m.name); }
+      });
+    });
+
+    // 只创建/复用一个活动列，给匹配到的成员填1分
+    let act = activities.find(a => a.name === actName);
+    let addedActs = 0;
+    if (!act) {
+      act = { id:'a'+Date.now()+'_'+Math.random().toString(36).slice(2,6), name:actName, type, date: new Date().toISOString().slice(0,10), multiplier: type==='important'?1:0.5 };
+      activities.push(act);
+      addedActs = 1;
+    }
+
+    let addedRecs = 0;
+    matched.forEach(name => {
+      const key = name + '_' + act.id;
+      if (!records[key]) { records[key] = 1; addedRecs++; }
+    });
+
+    saveToStorage();
+    renderActivities();
+    renderTable();
+    const msg = '上传成功【名单模式】！活动「'+actName+'」新增加分记录 '+addedRecs+' 条（匹配 '+matched.length+' 人）'+(unmatched.length?'，'+unmatched.length+'人未在名单中':'')+'；'+(addedActs?'新建活动列 1 个':'活动列已存在');
+    let detail = '<div class="success-msg">'+msg+'</div>';
+    if (unmatched.length) {
+      detail += '<div class="error-msg">以下'+unmatched.length+'人未在支部名单中，未加分：<br>'+unmatched.slice(0,30).join('、')+(unmatched.length>30?' 等':'')+'</div>';
+    }
+    const previewRows = rawRows.slice(0, 15);
+    let previewHtml = '';
+    if (previewRows.length) {
+      previewHtml = '<details style="margin-top:8px;font-size:12px;"><summary style="cursor:pointer;color:#1890ff;">查看原始解析数据（前'+previewRows.length+'行）</summary><div style="max-height:200px;overflow:auto;background:#fafafa;border:1px solid #e8e8e8;border-radius:4px;padding:8px;margin-top:6px;">';
+      previewRows.forEach((r, i) => {
+        previewHtml += '<div style="margin:2px 0;"><span style="color:#999;">行'+(i+1)+':</span> '+r.map(c=>'<code style="background:#f0f0f0;padding:1px 4px;border-radius:3px;">'+String(c||'').trim()+'</code>').join(' ') +'</div>';
+      });
+      if (rawRows.length > previewRows.length) previewHtml += '<div style="color:#999;margin-top:4px;">...共'+rawRows.length+'行</div>';
+      previewHtml += '</div></details>';
+    }
+    resultEl.innerHTML = detail + previewHtml;
+  } catch(err) {
+    resultEl.innerHTML = '<div class="error-msg">上传失败：'+err.message+'</div>';
+  }
+  e.target.value = '';
+}
+
+// ===== 批量上传活动文件：每个文件创建一个活动，统一设置类型和时间，自动加分 =====
+async function batchUploadActivities(e) {
+  if (!isAdmin()) { alert('仅管理方可批量上传活动'); e.target.value=''; return; }
+  const files = Array.from(e.target.files);
+  if (!files.length) return;
+  const resultEl = document.getElementById('batchUploadResult');
+  resultEl.innerHTML = '<div class="success-msg">正在批量解析文件...</div>';
+
+  const type = document.getElementById('batchActType').value;
+  const dateVal = document.getElementById('batchActDate').value;
+  const actDate = dateVal || new Date().toISOString().slice(0, 10);
+
+  try {
+    let totalActs = 0, totalAdded = 0, totalSkipped = 0;
+    const results = [];
+    const newActivities = [];
+
+    for (const file of files) {
+      const ext = file.name.split('.').pop().toLowerCase();
+      if ((ext === 'xlsx' || ext === 'xls') && typeof XLSX === 'undefined' && typeof ExcelJS === 'undefined') {
+        resultEl.innerHTML = '<div class="error-msg">Excel解析库未加载，请检查网络后刷新页面重试</div>';
+        e.target.value = '';
+        return;
+      }
+
+      // 活动名 = 文件名（去扩展名）
+      const actName = file.name.replace(/\.[^.]+$/, '');
+
+      // 创建活动
+      let act = activities.find(a => a.name === actName);
+      if (!act) {
+        act = { id: 'a'+Date.now()+'_'+Math.random().toString(36).slice(2,6), name: actName, type, date: actDate, multiplier: type==='important'?1:0.5 };
+        activities.push(act);
+        newActivities.push(act);
+        totalActs++;
+      }
+
+      // 解析文件，提取成员姓名并加分
+      const rawRows = await parseFile(file);
+      if (rawRows.error) {
+        results.push({ file: actName, error: '解析失败' });
+        totalSkipped++;
+        continue;
+      }
+
+      // 从文件中提取匹配的成员姓名
+      const matched = [];
+      const headerKeywords = /^(活动|名称|姓名|人员|参与|成员|名单|编号|序号|活动名称|备注|说明|日期|时间|地点|班级|电话号码|学号|专业|学院|年级)/;
+      rawRows.forEach(row => {
+        if (!row || !row.length) return;
+        const cells = row.map(c => String(c||'').trim()).filter(c => c);
+        if (!cells.length) return;
+        if (cells.some(c => headerKeywords.test(c)) && !cells.some(c => findMember(c))) return;
+        cells.forEach(c => {
+          const m = findMember(c);
+          if (m) { if (!matched.includes(m.name)) matched.push(m.name); }
+        });
+      });
+
+      let addedRecs = 0;
+      matched.forEach(name => {
+        const key = name + '_' + act.id;
+        if (!records[key]) { records[key] = 1; addedRecs++; }
+      });
+
+      totalAdded += addedRecs;
+      results.push({ file: actName, matched: matched.length, added: addedRecs });
+    }
+
+    saveToStorage();
+    renderActivities();
+    renderTable();
+
+    let detail = '<div class="success-msg">批量上传完成！新建活动 '+totalActs+' 个，加分记录 '+totalAdded+' 条'+(totalSkipped?'，失败 '+totalSkipped+' 个':'')+'</div>';
+    // 显示每个文件的处理结果
+    detail += '<div style="margin-top:6px;font-size:12px;">';
+    results.forEach((r, i) => {
+      if (r.error) {
+        detail += '<span style="color:#ff4d4f;">'+r.file+'：'+r.error+'</span>　';
+      } else {
+        detail += '<span style="color:#52c41a;">'+r.file+'：'+r.matched+'人匹配，加分'+r.added+'条</span>　';
+      }
+      if ((i+1) % 3 === 0) detail += '<br>';
+    });
+    detail += '</div>';
+    // 设置活动时间提示
+    detail += '<div style="font-size:12px;color:#888;margin-top:6px;">活动类型：'+(type==='important'?'重要活动':'普通活动')+'，活动时间：'+actDate+'</div>';
+    resultEl.innerHTML = detail;
+  } catch(err) {
+    resultEl.innerHTML = '<div class="error-msg">批量上传失败：'+err.message+'</div>';
+  }
+  e.target.value = '';
+}
+
+// 将 exceljs 单元格值转为文本
+function cellToText(val) {
+  if (val === null || val === undefined) return '';
+  if (val instanceof Date) return val.toISOString().split('T')[0];
+  if (typeof val === 'object') {
+    if (val.text) return String(val.text);
+    if (val.result !== undefined) return String(val.result);
+    if (val.richText) return val.richText.map(t => t.text).join('');
+    if (val.hyperlink) return String(val.hyperlink);
+    return String(val);
+  }
+  return String(val);
+}
+
+// 用 exceljs 解析 Excel（兜底方案，处理 SheetJS 无法解析的文件）
+async function parseExcelWithExceljs(file) {
+  const buf = await file.arrayBuffer();
+  const wb = new ExcelJS.Workbook();
+  await wb.xlsx.load(buf);
+  const allRows = [];
+  wb.worksheets.forEach(ws => {
+    ws.eachRow({ includeEmpty: false }, (row) => {
+      const rowArr = [];
+      row.eachCell({ includeEmpty: true }, (cell) => {
+        rowArr.push(cellToText(cell && cell.value));
+      });
+      allRows.push(rowArr);
+    });
+  });
+  return allRows;
+}
+
+// 解析文件为二维行数组（每行=该行所有单元格文本）
+async function parseFile(file) {
+  const ext = file.name.split('.').pop().toLowerCase();
+  try {
+    if (ext === 'xlsx' || ext === 'xls') {
+      const buf = await file.arrayBuffer();
+      let allRows = [];
+      let lastErr = null;
+      // 先尝试 SheetJS
+      try {
+        const wb = XLSX.read(buf, { type: 'array' });
+        wb.SheetNames.forEach(sn => {
+          const ws = wb.Sheets[sn];
+          if (ws) {
+            const rows = XLSX.utils.sheet_to_json(ws, { header:1 });
+            allRows.push(...rows);
+          }
+        });
+      } catch(e1) {
+        lastErr = e1;
+        // SheetJS 失败，用 exceljs 兜底
+        if (typeof ExcelJS !== 'undefined') {
+          allRows = await parseExcelWithExceljs(file);
+        } else {
+          throw e1;
+        }
+      }
+      return allRows;
+    }
+    if (ext === 'csv') {
+      const text = await file.text();
+      return text.split(/\r?\n/).filter(l=>l.trim()).map(l => l.split(/[,，\t]/));
+    }
+    if (ext === 'docx') {
+      const buf = await file.arrayBuffer();
+      const result = await mammoth.extractRawText({ arrayBuffer: buf });
+      return result.value.split(/\r?\n/).filter(l=>l.trim()).map(l => l.split(/[,，\t]+/));
+    }
+    if (ext === 'pdf') {
+      // 配置 pdfjs worker
+      if (pdfjsLib.GlobalWorkerOptions && !pdfjsLib.GlobalWorkerOptions.workerSrc) {
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
+      }
+      const buf = await file.arrayBuffer();
+      const pdf = await pdfjsLib.getDocument({data: buf}).promise;
+      const lines = [];
+      for (let i=1; i<=pdf.numPages; i++) {
+        const page = await pdf.getPage(i);
+        const content = await page.getTextContent();
+        lines.push(content.items.map(it => it.str).join(' '));
+      }
+      return lines.filter(l=>l.trim()).map(l => l.split(/[,，\t]+/));
+    }
+    // 其他文本文件
+    const text = await file.text();
+    return text.split(/\r?\n/).filter(l=>l.trim()).map(l => l.split(/[,，\t]/));
+  } catch(err) {
+    return { error: err.message };
+  }
+}
+
+// ===== 计分：平时=实际分值直接累加；评优=实际分值×活动倍数 =====
+function getScore(activity, mode) {
+  if (activity.type === 'work') return 0;
+  // 平时统计：倍数视为1，实际分值直接累加
+  if (mode === 'normal') return 1;
+  // 评优/发展考察：使用活动倍数，普通默认0.5，重要默认1
+  const m = parseFloat(activity.multiplier);
+  if (!isNaN(m) && m >= 0) return m;
+  return activity.type === 'important' ? 1 : 0.5;
+}
+function getMemberTotal(m) {
+  let general = 0;
+  activities.forEach(a => {
+    const key = m.name + '_' + a.id;
+    const val = records[key];
+    if (val !== undefined && val !== null && val !== '') {
+      general += parseFloat(val) * getScore(a, currentMode);
+    }
+  });
+  return { general, work:0, total: general };
+}
+
+// ===== 搜索 =====
+let searchKw = '';  // 搜索关键词，点击搜索按钮后才生效
+function doSearch() {
+  searchKw = document.getElementById('searchBox').value.trim().toLowerCase();
+  renderTable();
+}
+function clearSearch() {
+  document.getElementById('searchBox').value = '';
+  searchKw = '';
+  renderTable();
+}
+
+// ===== 阶段切换 =====
+function setStage(stage) {
+  currentStage = stage;
+  document.querySelectorAll('.stage-btn').forEach(b => b.classList.toggle('active', b.dataset.stage === stage));
+  renderTable();
+}
+
+// ===== 渲染表格 =====
+function renderTable() {
+  const kw = searchKw;
+  let list = MEMBERS.filter(m => {
+    if (currentStage && m.stage !== currentStage) return false;
+    if (kw && !m.name.toLowerCase().includes(kw)) return false;
+    return true;
+  });
+  // 按阶段排序：党员 → 发展对象 → 入党积极分子，确保同阶段成员连续排列
+  const stageOrder = { '党员': 0, '发展对象': 1, '入党积极分子': 2 };
+  list.sort((a, b) => {
+    const sa = stageOrder[a.stage] !== undefined ? stageOrder[a.stage] : 9;
+    const sb = stageOrder[b.stage] !== undefined ? stageOrder[b.stage] : 9;
+    if (sa !== sb) return sa - sb;
+    return a.name.localeCompare(b.name, 'zh'); // 同阶段内按姓名排序
+  });
+  document.getElementById('filterInfo').textContent = '当前显示 '+list.length+' 人（共 '+MEMBERS.length+' 人）· 计分口径：' +
+    (currentMode==='normal' ? '平时统计（总分=活动实际分值直接累加）' : '评优/发展考察（总分=活动实际分值×活动倍数，普通默认0.5，重要默认1，可调整）');
+  const table = document.getElementById('dataTable');
+  if (!list.length) { table.innerHTML = '<tr><td class="empty">无符合条件的成员</td></tr>'; return; }
+
+  let head = '<thead><tr><th style="text-align:left">姓名</th><th>阶段</th><th>年级</th><th>政治面貌</th><th>职务</th>';
+  activities.forEach(a => { head += '<th>'+a.name+'</th>'; });
+  head += '<th>一般活动分</th><th>工作组加分</th><th>总分</th></tr></thead>';
+
+  let body = '<tbody>';
+  let gs = '';
+  list.forEach(m => {
+    if (m.stage !== gs) { gs = m.stage; body += '<tr class="group-header"><td colspan="'+(activities.length+7)+'">'+gs+'</td></tr>'; }
+    const t = getMemberTotal(m);
+    body += '<tr><td class="name-cell">'+m.name+'</td><td class="stage-'+m.stage+'">'+m.stage+'</td><td>'+(m.grade||'')+'</td><td>'+(m.political||'')+'</td><td>'+(m.role||'—')+'</td>';
+    activities.forEach(a => {
+      const key = m.name+'_'+a.id;
+      body += '<td class="cell-input"><input type="text" value="'+(records[key]||'')+'" '+(isAdmin()?'':'readonly ')+'onchange="setRecord(\''+m.name+'\',\''+a.id+'\',this.value)"></td>';
+    });
+    body += '<td class="total-cell">'+t.general.toFixed(1)+'</td><td>'+(m.role?'职务':'0')+'</td><td class="total-cell">'+t.total.toFixed(1)+'</td></tr>';
+  });
+  body += '</tbody>';
+  table.innerHTML = head + body;
+}
+
+function setRecord(memberName, actId, val) {
+  if (!isAdmin()) { alert('访问方不可直接修改加分，请通过反馈功能提交'); return; }
+  const key = memberName + '_' + actId;
+  if (val === '' || val == null) delete records[key];
+  else { const n = parseFloat(val); records[key] = isNaN(n) ? 1 : n; }
+  saveToStorage(); renderTable();
+}
+
+// ===== 事件绑定 =====
+document.getElementById('modeToggle').addEventListener('click', function(e) {
+  if (e.target.tagName !== 'BUTTON') return;
+  currentMode = e.target.dataset.mode;
+  document.querySelectorAll('#modeToggle button').forEach(b => b.classList.remove('active'));
+  e.target.classList.add('active');
+  renderTable();
+});
+document.getElementById('searchBox').addEventListener('keydown', function(e) {
+  if (e.key === 'Enter') doSearch();
+});
+
+// ===== 导入导出 =====
+function exportData() {
+  const data = JSON.stringify({activities, records}, null, 2);
+  const blob = new Blob([data], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = '党建活动分数据_'+new Date().toISOString().slice(0,10)+'.json';
+  a.click(); URL.revokeObjectURL(url);
+}
+
+// ===== 按时段导出加分总和（评优/发展考察口径）=====
+function exportByTimeRange() {
+  const startDate = document.getElementById('exportStartDate').value;
+  const endDate = document.getElementById('exportEndDate').value;
+  if (!startDate || !endDate) { alert('请选择起止日期'); return; }
+  if (startDate > endDate) { alert('起始日期不能晚于截止日期'); return; }
+
+  // 筛选时段内的活动
+  const filteredActs = activities.filter(a => {
+    if (!a.date) return false;
+    return a.date >= startDate && a.date <= endDate;
+  });
+
+  if (!filteredActs.length) {
+    document.getElementById('exportInfo').textContent = '该时段内没有活动';
+    alert('该时段（'+startDate+' 至 '+endDate+'）内没有活动记录');
+    return;
+  }
+
+  // 按评优/发展考察口径计算每位成员的加分总和
+  // 重要活动1分，普通活动0.5分
+  const rows = [];
+  let totalScore = 0;
+  MEMBERS.forEach(m => {
+    let sum = 0;
+    filteredActs.forEach(a => {
+      const key = m.name + '_' + a.id;
+      if (records[key]) {
+        const score = parseFloat(a.multiplier !== undefined ? a.multiplier : (a.type==='important'?1:0.5));
+        sum += parseFloat(records[key]) * score;
+      }
+    });
+    if (sum > 0) {
+      rows.push({
+        name: m.name,
+        stage: m.stage,
+        grade: m.grade || '',
+        political: m.political || '',
+        total: sum.toFixed(1)
+      });
+      totalScore += sum;
+    }
+  });
+
+  if (!rows.length) {
+    alert('该时段内没有成员的加分记录');
+    document.getElementById('exportInfo').textContent = '';
+    return;
+  }
+
+  // 生成CSV内容（用逗号分隔，带BOM头确保Excel正确识别中文）
+  let csv = '\uFEFF姓名,阶段,年级,政治面貌,时段加分总和\n';
+  rows.forEach(r => {
+    csv += r.name+','+r.stage+','+(r.grade||'')+','+(r.political||'')+','+r.total+'\n';
+  });
+  // 末尾加合计行
+  csv += '合计,,,,'+totalScore.toFixed(1)+'\n';
+
+  // 生成文件名
+  const fname = '党建活动时段加分_'+startDate+'_至_'+endDate+'.csv';
+  const blob = new Blob([csv], {type:'text/csv;charset=utf-8'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = fname;
+  a.click(); URL.revokeObjectURL(url);
+
+  document.getElementById('exportInfo').textContent =
+    '时段 '+startDate+' 至 '+endDate+'：筛选 '+filteredActs.length+' 个活动，'+rows.length+'人有加分，合计 '+totalScore.toFixed(1)+' 分';
+  alert('导出成功！\n时段：'+startDate+' 至 '+endDate+'\n筛选活动：'+filteredActs.length+'个\n有加分人数：'+rows.length+'人\n合计加分：'+totalScore.toFixed(1)+'分\n\n文件已下载：'+fname);
+}
+
+// ===== 数据同步：上传到云 / 从云同步 =====
+
+// 上传数据到云：生成JSON文件并下载，引导用户上传到WPS云
+function uploadCloudData() {
+  const data = {
+    version: '1.0',
+    exportTime: new Date().toISOString(),
+    activities: activities,
+    records: records,
+    members: MEMBERS
+  };
+  const json = JSON.stringify(data, null, 2);
+  const blob = new Blob([json], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const fname = '党建活动分数据_同步_'+new Date().toISOString().slice(0,10)+'.json';
+  a.href = url; a.download = fname;
+  a.click(); URL.revokeObjectURL(url);
+  document.getElementById('syncResult').textContent =
+    '数据文件已下载，请在WPS云上传该文件，获取分享链接后粘贴到上方输入框，对方即可从云同步';
+  alert('数据文件已下载：'+fname+'\n\n请将此文件上传到WPS云（如各年级各阶段汇总文件夹），上传后复制文件分享链接。\n对方在系统中粘贴该链接，点击"从云同步"即可拉取全部数据。');
+}
+
+// 从云同步：从WPS云拉取数据文件并导入
+async function syncCloudData() {
+  const link = document.getElementById('syncDataLink').value.trim();
+  const resultEl = document.getElementById('syncResult');
+  if (!link) { alert('请先粘贴WPS云数据文件链接'); return; }
+  resultEl.textContent = '正在从WPS云获取数据...';
+
+  try {
+    // 提取link_id（支持kdocs.cn/l/xxx 和 plus.wps.cn/fab/ent/fl/xxx 等格式）
+    let linkId = link;
+    const match = link.match(/l\/([A-Za-z0-9]+)/) || link.match(/fl\/([A-Za-z0-9]+)/) || link.match(/folder\/([A-Za-z0-9]+)/);
+    if (match) linkId = match[1];
+
+    // 尝试通过WPS下载API获取文件
+    let jsonText = null;
+    let usedCorsProxy = false;
+    try {
+      // 方法1：尝试直接fetch文件URL
+      const resp = await fetch(link, { credentials: 'include' });
+      if (resp.ok) {
+        jsonText = await resp.text();
+      }
+    } catch(e1) {
+      // 方法2：通过WPS下载API获取带签名的下载链接
+      try {
+        const dlResp = await fetch('https://365.kdocs.cn/api/v3/office/file/'+linkId+'/download', { credentials: 'include' });
+        if (dlResp.ok) {
+          const dlData = await dlResp.json();
+          if (dlData.download_url) {
+            const fileResp = await fetch(dlData.download_url);
+            jsonText = await fileResp.text();
+          }
+        }
+      } catch(e2) {
+        // 方法3：CORS被阻止，使用降级方案
+        usedCorsProxy = true;
+      }
+    }
+
+    if (!jsonText && !usedCorsProxy) throw new Error('未能获取到数据文件');
+
+    // CORS阻止时，提供降级方案：打开WPS链接，引导用户下载并导入
+    if (!jsonText) {
+      resultEl.textContent = '浏览器安全策略阻止直接访问WPS云，已打开WPS页面';
+      // 在新标签页打开WPS链接，让用户下载文件
+      window.open(link, '_blank');
+      alert('由于浏览器安全策略限制，无法直接从WPS云拉取数据。\n\n请按以下步骤操作：\n1. 在刚打开的WPS页面中下载JSON数据文件\n2. 回到本系统，点击顶部"导入数据"按钮\n3. 选择下载的JSON文件即可完成同步\n\n注意：需要浏览器已登录WPS账号。');
+      return;
+    }
+
+    // 解析JSON数据
+    const data = JSON.parse(jsonText);
+    if (!data.activities || !data.records) throw new Error('数据格式不正确，请确认上传的是系统生成的同步文件');
+
+    // 导入数据（覆盖现有活动和记录）
+    activities = data.activities || [];
+    records = data.records || {};
+    // 如果数据中包含成员信息，同步更新成员
+    if (data.members && Array.isArray(data.members) && data.members.length) {
+      MEMBERS = data.members;
+      localStorage.setItem('partyMembers_v2', JSON.stringify(MEMBERS));
+      saveMemberStages();
+    }
+
+    saveToStorage();
+    renderActivities();
+    renderTable();
+    renderMemberTable();
+    renderStats();
+
+    const actCount = activities.length;
+    const recCount = Object.keys(records).length;
+    const memCount = MEMBERS.length;
+    resultEl.textContent = '同步成功！活动'+actCount+'个，加分记录'+recCount+'条，成员'+memCount+'人';
+    alert('同步成功！\n\n活动：'+actCount+'个\n加分记录：'+recCount+'条\n成员：'+memCount+'人\n\n系统数据已更新');
+  } catch(err) {
+    resultEl.textContent = '';
+    alert('同步失败：'+err.message+'\n\n可能原因：\n1. 链接格式不正确\n2. WPS云文件未公开分享\n3. 浏览器未登录WPS（需要登录WPS才能访问云文件）\n\n请确认链接正确、文件已公开分享、且浏览器已登录WPS后重试。');
+  }
+}
+function loadData() { document.getElementById('fileInput').click(); }
+document.getElementById('fileInput').addEventListener('change', function(e) {
+  const file = e.target.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(ev) {
+    try {
+      const data = JSON.parse(ev.target.result);
+      activities = data.activities||[]; records = data.records||{};
+      saveToStorage(); renderActivities(); renderTable(); alert('数据导入成功');
+    } catch(err) { alert('导入失败'); }
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+});
+
+function renderStats() {
+  document.getElementById('statDang').textContent = MEMBERS.filter(m=>m.stage==='党员').length;
+  document.getElementById('statDev').textContent = MEMBERS.filter(m=>m.stage==='发展对象').length;
+  document.getElementById('statAct').textContent = MEMBERS.filter(m=>m.stage==='入党积极分子').length;
+}
+
+// ===== 初始化 =====
+if (window.__ANONYMOUS__) {
+  // 脱敏版：清除localStorage中的真实数据，强制使用内嵌的脱敏成员数据
+  localStorage.removeItem('partyMembers_v2');
+  localStorage.removeItem(LS_STAGE_KEY);
+  localStorage.removeItem(LS_KEY);
+  localStorage.removeItem('removedMemberRecords_v1');
+  MEMBERS = JSON.parse(JSON.stringify(MEMBERS_BASE));
+} else {
+  loadFromStorage();
+  loadMemberStages();
+}
+
+// ===== 系统初始化（登录后调用）=====
+async function initSystem() {
+  // 从Supabase同步数据（实现全员共享）
+  await supabaseSync();
+  // 显示用户标识
+  const badge = document.getElementById('userBadge');
+  if (badge) badge.textContent = isAdmin() ? '当前身份：管理方' : '当前身份：访问方 - ' + currentUser.name;
+  // 访问方：显示反馈提交区，隐藏管理操作
+  if (!isAdmin()) {
+    const fbSubmit = document.getElementById('feedbackSubmit');
+    if (fbSubmit) fbSubmit.style.display = 'block';
+    refreshFeedbackSelects();
+    document.querySelectorAll('[id^="impAct"], [id^="normAct"], [id^="batch"]').forEach(el => {
+      if (el.tagName === 'INPUT' || el.tagName === 'BUTTON' || el.tagName === 'SELECT') {
+        if (el.id.includes('Upload') || el.id.includes('ActName') || el.id.includes('ActDate') || el.id.includes('ActType') || el.id.includes('actname') || el.id.includes('actdate')) {
+          el.style.opacity = '.5';
+          el.style.pointerEvents = 'none';
+        }
+      }
+    });
+    // 隐藏管理方专用的按钮
+    document.querySelectorAll('.btn-primary, .btn-green').forEach(el => {
+      if (el.textContent.includes('添加') || el.textContent.includes('上传')) {
+        el.style.display = 'none';
+      }
+    });
+    // 隐藏人员管理中的同步操作
+    document.querySelectorAll('#wpsLinkInput, #syncStageSelect, #stageSyncUpload, .stage-btn').forEach(el => {
+      el.style.display = 'none';
+    });
+  }
+  renderStats();
+  renderActivities();
+  renderMemberTable();
+  renderTable();
+  renderFeedback();
+}
+
+function refreshFeedbackSelects() {
+  const memberSel = document.getElementById('fbMember');
+  const actSel = document.getElementById('fbActivity');
+  if (memberSel) {
+    memberSel.innerHTML = MEMBERS.map(m => '<option value="'+m.name+'">'+m.name+'</option>').join('');
+  }
+  if (actSel) {
+    actSel.innerHTML = activities.map(a => '<option value="'+a.name+'">'+a.name+'</option>').join('');
+  }
+}
+
+function submitFeedbackForm() {
+  const name = document.getElementById('fbMember').value;
+  const act = document.getElementById('fbActivity').value;
+  const val = document.getElementById('fbValue').value;
+  const note = document.getElementById('fbNote').value;
+  if (!name || !act || !val) { alert('请填写成员、活动和分值'); return; }
+  submitFeedback(name, act, val, note);
+  document.getElementById('fbValue').value = '';
+  document.getElementById('fbNote').value = '';
+}
+
+// ===== 页面加载时检查登录状态 =====
+(function checkLogin() {
+  const saved = localStorage.getItem('partyUser');
+  if (saved) {
+    currentUser = JSON.parse(saved);
+    document.getElementById('loginScreen').style.display = 'none';
+    if (currentUser.role === 'visitor') applyWatermark(currentUser.name);
+    initSystem();
+  }
+})();
+</script>
+</body>
+</html>
