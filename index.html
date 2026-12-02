@@ -262,9 +262,9 @@ td.total-cell { font-weight:700; color:#c1272d; }
         <div class="add-box">
           <h4><span class="badge badge-important">重要</span>重要党建活动</h4>
           <div class="row">
-            <input type="text" id="impActName" placeholder="输入重要党建活动名称">
+            <input type="text" id="impActName" placeholder="上传文件后自动填充，可修改">
             <input type="date" id="impActDate" style="width:150px;">
-            <button class="btn-primary" onclick="addActivity('important')">添加</button>
+            <button class="btn-primary" onclick="addActivity('important')">添加活动</button>
           </div>
           <div class="upload-row">
             <input type="file" id="impUpload" accept=".xlsx,.xls,.csv,.docx,.pdf" onchange="handleUpload(event,'important')">
@@ -275,9 +275,9 @@ td.total-cell { font-weight:700; color:#c1272d; }
         <div class="add-box">
           <h4><span class="badge badge-normal">普通</span>普通党建活动</h4>
           <div class="row">
-            <input type="text" id="normActName" placeholder="输入普通党建活动名称">
+            <input type="text" id="normActName" placeholder="上传文件后自动填充，可修改">
             <input type="date" id="normActDate" style="width:150px;">
-            <button class="btn-green" onclick="addActivity('normal')">添加</button>
+            <button class="btn-green" onclick="addActivity('normal')">添加活动</button>
           </div>
           <div class="upload-row">
             <input type="file" id="normUpload" accept=".xlsx,.xls,.csv,.docx,.pdf" onchange="handleUpload(event,'normal')">
@@ -453,6 +453,9 @@ async function supabasePush(table, data) {
   if (!SUPABASE_URL || SUPABASE_URL.startsWith('__')) return;
   await supabaseFetch(table, 'POST', data);
 }
+
+// ===== 待上传的活动数据（上传文件后暂存，点击"添加"时创建活动）=====
+let pendingUpload = null; // {type, fileName, actName, parsedData}
 
 // ===== 登录与权限系统 =====
 let currentUser = null; // {role, name}
@@ -660,7 +663,7 @@ function saveMemberStages() {
   }
 }
 
-// ===== 添加活动 =====
+// ===== 添加活动（支持使用待上传数据自动加分）=====
 function addActivity(type) {
   if (!isAdmin()) { alert('仅管理方可添加活动'); return; }
   const id = type === 'important' ? 'impActName' : 'normActName';
@@ -670,10 +673,25 @@ function addActivity(type) {
   if (activities.some(a => a.name === name)) { alert('活动已存在'); return; }
   const dateVal = document.getElementById(dateId).value;
   const today = new Date().toISOString().slice(0, 10);
-  activities.push({ id: 'a'+Date.now(), name, type, date: dateVal || today, multiplier: type==='important'?1:0.5 });
+  const act = { id: 'a'+Date.now(), name, type, date: dateVal || today, multiplier: type==='important'?1:0.5 };
+  activities.push(act);
+
+  // 如果有待上传数据，自动给匹配到的成员加分
+  let addedRecs = 0;
+  if (pendingUpload && pendingUpload.type === type) {
+    pendingUpload.matched.forEach(mname => {
+      const key = mname + '_' + act.id;
+      if (!records[key]) { records[key] = 1; addedRecs++; }
+    });
+  }
+
   document.getElementById(id).value = '';
   document.getElementById(dateId).value = '';
+  pendingUpload = null;
   renderActivities(); renderTable(); saveToStorage();
+  if (addedRecs > 0) {
+    alert('活动「'+name+'」已创建，自动加分 '+addedRecs+' 条');
+  }
 }
 function removeActivity(id) {
   if (!isAdmin()) { alert('仅管理方可删除活动'); return; }
@@ -1172,7 +1190,7 @@ function parseScoreMode(rawRows) {
   return { results, scoreColNames: totalCols.map(s => s.name) };
 }
 
-// ===== 上传解析：自动识别「名单模式」或「分值模式」=====
+// ===== 上传解析：上传文件后自动填充活动名（文件名），暂存数据，点击"添加"时创建活动 =====
 async function handleUpload(e, type) {
   if (!isAdmin()) { alert('仅管理方可上传活动文件'); e.target.value=''; return; }
   const file = e.target.files[0];
@@ -1187,76 +1205,22 @@ async function handleUpload(e, type) {
     if (ext === 'pdf' && typeof pdfjsLib === 'undefined') { resultEl.innerHTML = '<div class="error-msg">PDF解析库未加载（网络问题），请检查网络后刷新页面重试</div>'; e.target.value=''; return; }
 
     const inputId = type === 'important' ? 'impActName' : 'normActName';
-    const actNameFromInput = document.getElementById(inputId).value.trim();
+    const dateId = type === 'important' ? 'impActDate' : 'normActDate';
 
     const rawRows = await parseFile(file);
     if (rawRows.error) { resultEl.innerHTML = '<div class="error-msg">解析失败：'+rawRows.error+'</div>'; return; }
 
-    // ===== 判断模式：输入框填了活动名 → 名单模式；没填 → 尝试分值模式 =====
-    if (!actNameFromInput) {
-      // 尝试分值模式
-      const scoreData = parseScoreMode(rawRows);
-      if (scoreData && scoreData.results.length) {
-        // ===== 分值模式：创建多个活动列，填入实际分值 =====
-        const actNameSet = new Set(scoreData.scoreColNames);
-        let addedActs = 0;
-        const actMap = {}; // actName -> activity object
-        actNameSet.forEach(aname => {
-          let act = activities.find(a => a.name === aname);
-          if (!act) {
-            act = { id:'a'+Date.now()+'_'+Math.random().toString(36).slice(2,6), name:aname, type, date: new Date().toISOString().slice(0,10), multiplier: type==='important'?1:0.5 };
-            activities.push(act);
-            addedActs++;
-          }
-          actMap[aname] = act;
-        });
-
-        let addedRecs = 0, overwritten = 0;
-        const unmatched = [];
-        const matchedNames = new Set();
-        scoreData.results.forEach(p => {
-          const m = findMember(p.name);
-          if (m) {
-            const act = actMap[p.actName];
-            if (act) {
-              const key = m.name + '_' + act.id;
-              if (records[key] !== undefined && records[key] !== p.score) {
-                records[key] = p.score; overwritten++;
-              } else if (records[key] === undefined) {
-                records[key] = p.score; addedRecs++;
-              }
-              matchedNames.add(m.name);
-            }
-          } else {
-            unmatched.push(p.name);
-          }
-        });
-
-        saveToStorage();
-        renderActivities();
-        renderTable();
-        const msg = '上传成功【分值模式】！新建活动列 '+addedActs+' 个，加分记录 '+addedRecs+' 条'+(overwritten?'，更新已有记录 '+overwritten+' 条':'')+'（匹配 '+matchedNames.size+' 人）';
-        let detail = '<div class="success-msg">'+msg+'</div>';
-        if (unmatched.length) {
-          const uniqUnmatched = [...new Set(unmatched)];
-          detail += '<div class="error-msg">以下'+uniqUnmatched.length+'人未在支部名单中，未加分：<br>'+uniqUnmatched.slice(0,30).join('、')+(uniqUnmatched.length>30?' 等':'')+'</div>';
-        }
-        let previewHtml = '<details style="margin-top:8px;font-size:12px;"><summary style="cursor:pointer;color:#1890ff;">查看识别的活动列：'+scoreData.scoreColNames.join('、')+'</summary></details>';
-        resultEl.innerHTML = detail + previewHtml;
-        e.target.value = '';
-        return;
-      }
+    // 自动填充活动名称 = 文件名（去扩展名）
+    const fileNameNoExt = file.name.replace(/\.[^.]+$/, '');
+    document.getElementById(inputId).value = fileNameNoExt;
+    // 如果没有设置日期，自动填充今天
+    if (!document.getElementById(dateId).value) {
+      document.getElementById(dateId).value = new Date().toISOString().slice(0, 10);
     }
 
-    // ===== 名单模式（原逻辑）：输入框有活动名，或分值模式未识别到 =====
-    let actName = actNameFromInput || file.name.replace(/\.[^.]+$/, '');
-    if (!actName) { resultEl.innerHTML = '<div class="error-msg">无法确定活动名称，请在输入框中填写活动名称后重新上传</div>'; e.target.value=''; return; }
-
-    // 从文件中提取所有疑似人名，与名单比对
+    // 从文件中提取匹配的成员（名单模式）
     const matched = [];
-    const unmatched = [];
     const headerKeywords = /^(活动|名称|姓名|人员|参与|成员|名单|编号|序号|活动名称|备注|说明|日期|时间|地点|班级|电话号码|学号|专业|学院|年级)/;
-
     rawRows.forEach(row => {
       if (!row || !row.length) return;
       const cells = row.map(c => String(c||'').trim()).filter(c => c);
@@ -1268,37 +1232,28 @@ async function handleUpload(e, type) {
       });
     });
 
-    // 只创建/复用一个活动列，给匹配到的成员填1分
-    let act = activities.find(a => a.name === actName);
-    let addedActs = 0;
-    if (!act) {
-      act = { id:'a'+Date.now()+'_'+Math.random().toString(36).slice(2,6), name:actName, type, date: new Date().toISOString().slice(0,10), multiplier: type==='important'?1:0.5 };
-      activities.push(act);
-      addedActs = 1;
-    }
+    // 暂存待上传数据
+    pendingUpload = {
+      type: type,
+      fileName: file.name,
+      actName: fileNameNoExt,
+      matched: matched,
+      rawRows: rawRows
+    };
 
-    let addedRecs = 0;
-    matched.forEach(name => {
-      const key = name + '_' + act.id;
-      if (!records[key]) { records[key] = 1; addedRecs++; }
-    });
-
-    saveToStorage();
-    renderActivities();
-    renderTable();
-    const msg = '上传成功【名单模式】！活动「'+actName+'」新增加分记录 '+addedRecs+' 条（匹配 '+matched.length+' 人）'+(unmatched.length?'，'+unmatched.length+'人未在名单中':'')+'；'+(addedActs?'新建活动列 1 个':'活动列已存在');
-    let detail = '<div class="success-msg">'+msg+'</div>';
-    if (unmatched.length) {
-      detail += '<div class="error-msg">以下'+unmatched.length+'人未在支部名单中，未加分：<br>'+unmatched.slice(0,30).join('、')+(unmatched.length>30?' 等':'')+'</div>';
+    // 显示预览信息
+    const msg = '文件已解析！活动名称已自动填充为「'+fileNameNoExt+'」\n匹配到 '+matched.length+' 人\n\n请在上方修改活动名称（如需要）和活动时间，然后点击"添加"按钮确认创建。';
+    let detail = '<div class="success-msg">'+msg.replace(/\n/g, '<br>')+'</div>';
+    if (matched.length > 0) {
+      detail += '<div style="margin-top:6px;font-size:12px;color:#52c41a;">匹配成员：'+matched.slice(0,20).join('、')+(matched.length>20?' 等'+matched.length+'人':'')+'</div>';
     }
-    const previewRows = rawRows.slice(0, 15);
+    const previewRows = rawRows.slice(0, 10);
     let previewHtml = '';
     if (previewRows.length) {
-      previewHtml = '<details style="margin-top:8px;font-size:12px;"><summary style="cursor:pointer;color:#1890ff;">查看原始解析数据（前'+previewRows.length+'行）</summary><div style="max-height:200px;overflow:auto;background:#fafafa;border:1px solid #e8e8e8;border-radius:4px;padding:8px;margin-top:6px;">';
+      previewHtml = '<details style="margin-top:6px;font-size:12px;"><summary style="cursor:pointer;color:#1890ff;">查看原始解析数据（前'+previewRows.length+'行）</summary><div style="max-height:150px;overflow:auto;background:#fafafa;border:1px solid #e8e8e8;border-radius:4px;padding:8px;margin-top:6px;">';
       previewRows.forEach((r, i) => {
         previewHtml += '<div style="margin:2px 0;"><span style="color:#999;">行'+(i+1)+':</span> '+r.map(c=>'<code style="background:#f0f0f0;padding:1px 4px;border-radius:3px;">'+String(c||'').trim()+'</code>').join(' ') +'</div>';
       });
-      if (rawRows.length > previewRows.length) previewHtml += '<div style="color:#999;margin-top:4px;">...共'+rawRows.length+'行</div>';
       previewHtml += '</div></details>';
     }
     resultEl.innerHTML = detail + previewHtml;
@@ -1828,28 +1783,21 @@ async function initSystem() {
       ' <button class="btn-blue" style="padding:2px 8px;font-size:11px;margin-left:8px;" onclick="switchRole()">切换身份</button>' +
       (currentUser.role === 'visitor' ? ' <button class="btn-green" style="padding:2px 8px;font-size:11px;margin-left:4px;" onclick="changeVisitorPassword()">修改密码</button>' : '');
   }
-  // 访问方：显示反馈提交区，隐藏管理操作
+  // 访问方：显示反馈提交区，隐藏活动管理、人员管理、数据同步三个板块
   if (!isAdmin()) {
     const fbSubmit = document.getElementById('feedbackSubmit');
     if (fbSubmit) fbSubmit.style.display = 'block';
     refreshFeedbackSelects();
-    document.querySelectorAll('[id^="impAct"], [id^="normAct"], [id^="batch"]').forEach(el => {
-      if (el.tagName === 'INPUT' || el.tagName === 'BUTTON' || el.tagName === 'SELECT') {
-        if (el.id.includes('Upload') || el.id.includes('ActName') || el.id.includes('ActDate') || el.id.includes('ActType') || el.id.includes('actname') || el.id.includes('actdate')) {
-          el.style.opacity = '.5';
-          el.style.pointerEvents = 'none';
+    // 隐藏活动管理板块
+    const actCards = document.querySelectorAll('.card');
+    actCards.forEach(card => {
+      const title = card.querySelector('.card-title span');
+      if (title) {
+        const t = title.textContent.trim();
+        if (t === '活动管理' || t === '人员管理' || t === '数据同步') {
+          card.style.display = 'none';
         }
       }
-    });
-    // 隐藏管理方专用的按钮
-    document.querySelectorAll('.btn-primary, .btn-green').forEach(el => {
-      if (el.textContent.includes('添加') || el.textContent.includes('上传')) {
-        el.style.display = 'none';
-      }
-    });
-    // 隐藏人员管理中的同步操作
-    document.querySelectorAll('#wpsLinkInput, #syncStageSelect, #stageSyncUpload, .stage-btn').forEach(el => {
-      el.style.display = 'none';
     });
   }
   renderStats();
